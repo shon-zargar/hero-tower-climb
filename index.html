@@ -355,20 +355,11 @@
                     </div>
                 </div>
 
-                <!-- Title & Season Pass Mini-Progress -->
-                <h1 id="menu-title" class="arcade-font text-sm sm:text-lg text-pink-300 neon-glow mb-1">HERO TOWER CLIMB</h1>
-                <div class="home-only-section flex items-center justify-center gap-1.5 mb-2.5 flex-wrap">
-                    <span class="text-[10px] font-bold bg-gradient-to-r from-amber-500/20 to-pink-500/20 border border-amber-400/50 text-amber-300 px-2.5 py-0.5 rounded-full">
-                        90 HEROES • 2D & 3D EDITION
-                    </span>
-                    <button id="btn-open-pass-pill" class="relative text-[10px] font-extrabold bg-indigo-950/90 hover:bg-indigo-900 border border-indigo-400/60 text-indigo-200 px-2.5 py-0.5 rounded-full cursor-pointer transition">
-                        🏆 באטל פאס רמה <span id="menu-pass-lvl">1</span>
-                        <span id="pass-notif-dot" class="hidden notif-dot"></span>
-                    </button>
-                </div>
+                <!-- Title -->
+                <h1 id="menu-title" class="arcade-font text-sm sm:text-lg text-pink-300 neon-glow mb-2">HERO TOWER CLIMB</h1>
 
                 <!-- 2D CLASSIC <-> 3D EVOLUTION SWITCH -->
-                <div class="home-only-section bg-slate-900/95 border border-slate-700 rounded-xl p-1.5 mb-2">
+                <div class="home-only-section bg-slate-900/95 border border-slate-700 rounded-xl p-1 mb-2">
                     <div class="grid grid-cols-2 gap-1.5">
                         <button id="mode-btn-2d" class="py-1.5 px-2 rounded-lg font-extrabold text-xs transition cursor-pointer flex items-center justify-center gap-1.5 border">
                             <span>👾</span><span>2D CLASSIC</span>
@@ -379,17 +370,12 @@
                     </div>
                 </div>
 
-                <!-- 5 GAME MODES SELECTOR (CLASSIC / DAILY / SPEEDRUN 100 / HARDCORE x2.5 / ZEN) -->
-                <div class="home-only-section bg-slate-900/90 border border-slate-700/80 rounded-xl p-1.5 mb-2.5">
-                    <div class="grid grid-cols-5 gap-1" id="gamemode-selector">
-                        <button data-gmode="classic" class="gmode-btn py-1.5 px-0.5 rounded-lg font-extrabold text-[10px] cursor-pointer transition border">🏰 קלאסי</button>
-                        <button data-gmode="daily" class="gmode-btn py-1.5 px-0.5 rounded-lg font-extrabold text-[10px] cursor-pointer transition border">📅 אתגר יומי</button>
-                        <button data-gmode="speedrun" class="gmode-btn py-1.5 px-0.5 rounded-lg font-extrabold text-[10px] cursor-pointer transition border">⏱️ מירוץ 100</button>
-                        <button data-gmode="hardcore" class="gmode-btn py-1.5 px-0.5 rounded-lg font-extrabold text-[10px] cursor-pointer transition border">💀 הארדקור</button>
-                        <button data-gmode="zen" class="gmode-btn py-1.5 px-0.5 rounded-lg font-extrabold text-[10px] cursor-pointer transition border">🧘 זן</button>
-                    </div>
-                    <div id="gamemode-desc" class="text-[9px] text-cyan-300 font-bold mt-1">טיפוס אינסופי קלאסי מול הלבה העולה + תיבות בוס בכל קומה 100!</div>
-                </div>
+                <!-- Compact Game Mode Button (Opens Dedicated Game Modes Modal) -->
+                <button id="btn-open-gamemodes" class="home-only-section w-full flex items-center justify-between bg-slate-900/90 hover:bg-slate-800/90 border border-slate-700/80 rounded-xl px-3 py-2 mb-2 text-xs cursor-pointer transition active:scale-[0.99]">
+                    <span class="font-bold text-slate-300">🎮 מצב משחק:</span>
+                    <span id="active-gamemode-pill" class="font-extrabold text-amber-300">🏰 קלאסי</span>
+                    <span class="text-[10px] text-cyan-300 font-bold bg-cyan-950/60 border border-cyan-500/40 px-2 py-0.5 rounded-lg">החלף ▾</span>
+                </button>
 
                 <!-- Active Hero Badge + Trial Offer -->
                 <div class="home-only-section bg-slate-900/85 border border-slate-700/80 rounded-xl p-2 mb-2.5 flex items-center justify-between gap-2">
@@ -479,34 +465,58 @@
                     </div>
                 </div>
 
-                <!-- Secondary Navigation Grid (6 Core Systems) -->
-                <div class="home-only-section grid grid-cols-3 gap-1.5 mb-2">
-                    <button id="btn-open-shop" class="relative py-2 px-1.5 bg-slate-800/95 hover:bg-slate-700 border border-amber-400/60 text-amber-300 font-bold text-[11px] rounded-xl flex flex-col items-center justify-center gap-0.5 cursor-pointer transition active:scale-95">
-                        <span class="text-sm">🦸</span><span>90 גיבורים</span>
+                <!-- Compact 5-Action Dock (Settings & Bank are cleanly in Top HUD) -->
+                <div class="home-only-section grid grid-cols-5 gap-1">
+                    <button id="btn-open-shop" class="relative py-2 px-1 bg-slate-800/95 hover:bg-slate-700 border border-amber-400/60 text-amber-300 font-bold text-[10px] rounded-xl flex flex-col items-center justify-center gap-0.5 cursor-pointer transition active:scale-95">
+                        <span class="text-sm">🦸</span><span>גיבורים</span>
                     </button>
-                    <button id="btn-open-upgrades" class="relative py-2 px-1.5 bg-slate-800/95 hover:bg-slate-700 border border-cyan-400/60 text-cyan-300 font-bold text-[11px] rounded-xl flex flex-col items-center justify-center gap-0.5 cursor-pointer transition active:scale-95">
-                        <span class="text-sm">🔧</span><span>שדרוגי כוח</span>
+                    <button id="btn-open-upgrades" class="relative py-2 px-1 bg-slate-800/95 hover:bg-slate-700 border border-cyan-400/60 text-cyan-300 font-bold text-[10px] rounded-xl flex flex-col items-center justify-center gap-0.5 cursor-pointer transition active:scale-95">
+                        <span class="text-sm">🔧</span><span>שדרוגים</span>
                         <span id="upgrade-notif-dot" class="hidden notif-dot"></span>
                     </button>
-                    <button id="btn-open-daily" class="relative py-2 px-1.5 bg-slate-800/95 hover:bg-slate-700 border border-fuchsia-400/60 text-fuchsia-300 font-bold text-[11px] rounded-xl flex flex-col items-center justify-center gap-0.5 cursor-pointer transition active:scale-95">
-                        <span class="text-sm">🎡</span><span>מתנות ומזל</span>
+                    <button id="btn-open-daily" class="relative py-2 px-1 bg-slate-800/95 hover:bg-slate-700 border border-fuchsia-400/60 text-fuchsia-300 font-bold text-[10px] rounded-xl flex flex-col items-center justify-center gap-0.5 cursor-pointer transition active:scale-95">
+                        <span class="text-sm">🎡</span><span>מתנות</span>
                         <span id="daily-notif-dot" class="hidden notif-dot"></span>
                     </button>
-                    <button id="btn-open-pvp" class="py-2 px-1.5 bg-slate-800/95 hover:bg-slate-700 border border-purple-400/60 text-purple-300 font-bold text-[11px] rounded-xl flex flex-col items-center justify-center gap-0.5 cursor-pointer transition active:scale-95">
-                        <span class="text-sm">⚔️</span><span>זירת 1v1</span>
+                    <button id="btn-open-pvp" class="py-2 px-1 bg-slate-800/95 hover:bg-slate-700 border border-purple-400/60 text-purple-300 font-bold text-[10px] rounded-xl flex flex-col items-center justify-center gap-0.5 cursor-pointer transition active:scale-95">
+                        <span class="text-sm">⚔️</span><span>אונליין</span>
                     </button>
-                    <button id="btn-open-missions" class="relative py-2 px-1.5 bg-slate-800/95 hover:bg-slate-700 border border-emerald-400/60 text-emerald-300 font-bold text-[11px] rounded-xl flex flex-col items-center justify-center gap-0.5 cursor-pointer transition active:scale-95">
-                        <span class="text-sm">🎯</span><span>משימות ופאס</span>
+                    <button id="btn-open-missions" class="relative py-2 px-1 bg-slate-800/95 hover:bg-slate-700 border border-emerald-400/60 text-emerald-300 font-bold text-[10px] rounded-xl flex flex-col items-center justify-center gap-0.5 cursor-pointer transition active:scale-95">
+                        <span class="text-sm">🎯</span><span>משימות</span>
                         <span id="mission-notif-dot" class="hidden notif-dot"></span>
                     </button>
-                    <button id="btn-open-settings" class="py-2 px-1.5 bg-slate-800/95 hover:bg-slate-700 border border-slate-500/60 text-slate-200 font-bold text-[11px] rounded-xl flex flex-col items-center justify-center gap-0.5 cursor-pointer transition active:scale-95">
-                        <span class="text-sm">⚙️</span><span>הגדרות</span>
-                    </button>
                 </div>
+            </div>
+        </div>
 
-                <!-- Bank Footer -->
-                <div class="home-only-section flex justify-center items-center text-[10px] text-slate-400 pt-1.5 border-t border-slate-800">
-                    <span>בנק: <strong id="menu-bank-coins" class="text-amber-300">0 🪙</strong> • <strong id="menu-bank-gems" class="text-fuchsia-300">0 💎</strong></span>
+        <!-- ==================== DEDICATED GAME MODES SELECTOR MODAL ==================== -->
+        <div id="gamemode-modal" class="scrollable-overlay hidden absolute inset-0 bg-slate-950/95 backdrop-blur-lg z-50 flex flex-col items-center justify-start p-3 sm:p-4 overflow-y-auto">
+            <div class="max-w-sm w-full glass-panel p-4 rounded-2xl border-amber-400 my-auto shrink-0">
+                <div class="flex justify-between items-center pb-2.5 border-b border-slate-800 mb-3">
+                    <h2 class="font-extrabold text-base text-amber-300">🎮 בחר מצב משחק</h2>
+                    <button id="close-gamemode-btn" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-rose-600 text-white font-bold cursor-pointer">✕</button>
+                </div>
+                <div id="gamemode-selector" class="space-y-2 text-right">
+                    <button data-gmode="classic" class="gmode-btn w-full p-2.5 rounded-xl border text-right cursor-pointer transition">
+                        <div class="font-extrabold text-xs">🏰 קלאסי (אינסופי)</div>
+                        <div class="text-[10px] opacity-85">טיפוס קלאסי מול הלבה העולה + תיבת בוס בכל קומה 100!</div>
+                    </button>
+                    <button data-gmode="daily" class="gmode-btn w-full p-2.5 rounded-xl border text-right cursor-pointer transition">
+                        <div class="font-extrabold text-xs">📅 אתגר יומי עולמי</div>
+                        <div id="gamemode-daily-sub" class="text-[10px] opacity-85">מגדל יומי זהה לכולם + פרס בקומה 60 (+150🪙 +5💎)</div>
+                    </button>
+                    <button data-gmode="speedrun" class="gmode-btn w-full p-2.5 rounded-xl border text-right cursor-pointer transition">
+                        <div class="font-extrabold text-xs">⏱️ מירוץ 100 (Speedrun)</div>
+                        <div id="gamemode-speedrun-sub" class="text-[10px] opacity-85">מירוץ נגד השעון לקומה 100 • פרס: +250🪙 +10💎</div>
+                    </button>
+                    <button data-gmode="hardcore" class="gmode-btn w-full p-2.5 rounded-xl border text-right cursor-pointer transition">
+                        <div class="font-extrabold text-xs">💀 הארדקור (x2.5 רווחים!)</div>
+                        <div class="text-[10px] opacity-85">לבה מהירה ב-42% למיטיבי לכת — רווח כפול וחצי במטבעות וניקוד!</div>
+                    </button>
+                    <button data-gmode="zen" class="gmode-btn w-full p-2.5 rounded-xl border text-right cursor-pointer transition">
+                        <div class="font-extrabold text-xs">🧘 אימון זן (רגוע)</div>
+                        <div class="text-[10px] opacity-85">ללא לבה ועם קפיצת הצלה אוטומטית לתרגול קומבואים!</div>
+                    </button>
                 </div>
             </div>
         </div>
@@ -5353,8 +5363,6 @@
 
                 setTxt("coin-display", totalVisibleCoins);
                 setTxt("gem-display", st.gems);
-                setTxt("menu-bank-coins", `${st.coins} 🪙`);
-                setTxt("menu-bank-gems", `${st.gems} 💎`);
                 setTxt("shop-coins-display", `${st.coins} 🪙`);
                 setTxt("upg-coins-display", `${st.coins} 🪙`);
                 setTxt("daily-coins-display", `${st.coins} 🪙`);
@@ -5377,11 +5385,6 @@
                 const hasMission = MISSIONS_DATA.some(m => this.getMissionProgress(m) >= m.target && !st.claimedMissions.includes(m.id));
                 const hasPass = BATTLE_PASS_TIERS.some(t => st.pass.xp >= t.xpNeeded && (!st.pass.claimedFree.includes(t.tier) || (st.vip.goldPass && !st.pass.claimedGold.includes(t.tier))));
                 document.getElementById("mission-notif-dot")?.classList.toggle("hidden", !(hasMission || hasPass));
-                document.getElementById("pass-notif-dot")?.classList.toggle("hidden", !hasPass);
-
-                const curPassLvl = Math.min(15, Math.floor((st.pass.xp || 0) / 80) + 1);
-                const passPill = document.getElementById("menu-pass-lvl");
-                if (passPill) passPill.textContent = curPassLvl;
             },
 
             setMode(newMode) {
@@ -5412,23 +5415,28 @@
                 const bestSr = SaveManager.state.bestSpeedrunSec ? ` (שיא: ${SaveManager.state.bestSpeedrunSec}s)` : "";
                 const dSpec = SaveManager.getDailyChallengeSpec();
                 const dailyDone = SaveManager.state.daily.dailyChallengeDate === dSpec.today ? " ✓ הושלם היום" : " (+150🪙 +5💎 בקומה 60!)";
-                const descs = {
-                    classic: "טיפוס אינסופי קלאסי מול הלבה העולה + תיבות בוס בכל קומה 100!",
-                    daily: `אתגר יומי עולמי זהה לכולם (${dSpec.mod.label})${dailyDone}`,
-                    speedrun: `מירוץ נגד השעון לקומה 100! פרס ניצחון: +250 🪙 ו-10 💎${bestSr}`,
-                    hardcore: "לבה מהירה ב-42% למיטיבי לכת — רווח כפול וחצי (x2.5) במטבעות ובניקוד!",
-                    zen: "אימון חופשי רגוע ללא לבה ועם קפיצת הצלה אוטומטית (לתרגול קומבואים!)"
+                const labels = {
+                    classic: "🏰 קלאסי",
+                    daily: "📅 אתגר יומי",
+                    speedrun: "⏱️ מירוץ 100",
+                    hardcore: "💀 הארדקור (x2.5)",
+                    zen: "🧘 אימון זן"
                 };
+                const pill = document.getElementById("active-gamemode-pill");
+                if (pill) pill.textContent = labels[gm] || labels.classic;
+                const dailySub = document.getElementById("gamemode-daily-sub");
+                if (dailySub) dailySub.textContent = `${dSpec.mod.label}${dailyDone}`;
+                const srSub = document.getElementById("gamemode-speedrun-sub");
+                if (srSub) srSub.textContent = `מירוץ נגד השעון לקומה 100 • פרס: +250🪙 +10💎${bestSr}`;
+
                 document.querySelectorAll(".gmode-btn").forEach(btn => {
                     const active = btn.dataset.gmode === gm;
-                    btn.className = `gmode-btn py-1.5 px-1 rounded-lg font-extrabold text-[10px] cursor-pointer transition border ${
+                    btn.className = `gmode-btn w-full p-2.5 rounded-xl border text-right cursor-pointer transition ${
                         active
-                            ? "bg-gradient-to-r from-amber-400 to-pink-500 text-slate-950 border-amber-200 shadow"
-                            : "bg-slate-800/85 text-slate-300 border-slate-700 hover:text-white"
+                            ? "bg-gradient-to-r from-amber-400 to-pink-500 text-slate-950 border-amber-200 shadow-lg"
+                            : "bg-slate-900/90 text-slate-200 border-slate-700 hover:bg-slate-800"
                     }`;
                 });
-                const descEl = document.getElementById("gamemode-desc");
-                if (descEl) descEl.textContent = descs[gm] || descs.classic;
             },
 
             applyModeVisuals() {
@@ -6700,8 +6708,16 @@
                 document.getElementById("mode-btn-2d").onclick = () => this.setMode("2D");
                 document.getElementById("mode-btn-3d").onclick = () => this.setMode("3D");
                 document.getElementById("hud-mode-btn").onclick = () => this.setMode(SaveManager.state.mode === "3D" ? "2D" : "3D");
+                document.getElementById("btn-open-gamemodes").onclick = () => {
+                    this.applyGameModeVisuals();
+                    document.getElementById("gamemode-modal").classList.remove("hidden");
+                };
+                document.getElementById("close-gamemode-btn").onclick = () => document.getElementById("gamemode-modal").classList.add("hidden");
                 document.querySelectorAll(".gmode-btn").forEach(btn => {
-                    btn.onclick = () => this.setGameMode(btn.dataset.gmode);
+                    btn.onclick = () => {
+                        this.setGameMode(btn.dataset.gmode);
+                        document.getElementById("gamemode-modal").classList.add("hidden");
+                    };
                 });
 
                 document.getElementById("hud-music-btn").onclick = () => {
@@ -6930,7 +6946,6 @@
 
                 // Missions & Battle Pass Events
                 document.getElementById("btn-open-missions").onclick = () => this.openMissions("quests");
-                document.getElementById("btn-open-pass-pill").onclick = () => this.openMissions("pass");
                 document.getElementById("tab-btn-quests").onclick = () => this.openMissions("quests");
                 document.getElementById("tab-btn-pass").onclick = () => this.openMissions("pass");
                 document.getElementById("close-missions-btn").onclick = () => document.getElementById("missions-modal").classList.add("hidden");
@@ -7042,7 +7057,6 @@
                     });
                     document.getElementById("settings-modal").classList.remove("hidden");
                 };
-                document.getElementById("btn-open-settings").onclick = openSettings;
                 document.getElementById("hud-settings-btn").onclick = openSettings;
 
                 document.getElementById("speed-slider").oninput = e => {
@@ -7343,7 +7357,7 @@
 
                 // Keyboard Controls
                 const anyModalOpen = () => {
-                    const ids = ["shop-modal", "upgrades-modal", "daily-modal", "missions-modal", "vip-modal", "settings-modal", "pvp-modal", "parity-modal"];
+                    const ids = ["shop-modal", "upgrades-modal", "daily-modal", "missions-modal", "vip-modal", "settings-modal", "pvp-modal", "parity-modal", "gamemode-modal"];
                     return ids.some(id => !document.getElementById(id).classList.contains("hidden"));
                 };
 
