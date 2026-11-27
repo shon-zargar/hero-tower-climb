@@ -9,6 +9,7 @@
     <title>Hero Tower Climb – Ultimate 2D & 3D Commercial Edition (90 Heroes)</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
     <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Rubik:wght@400;600;700;800;900&family=Varela+Round&display=swap" rel="stylesheet">
     <style>
         :root {
@@ -87,6 +88,28 @@
         #joystick-zone { touch-action: none; }
         #joystick-knob { transition: transform 0.06s ease-out; }
         #joystick-knob.dragging { transition: none; }
+
+        /* Smooth Touch Scrolling Inside Overlays & Modals on Mobile */
+        .scrollable-overlay {
+            touch-action: pan-y !important;
+            -webkit-overflow-scrolling: touch;
+            overscroll-behavior: contain;
+        }
+        .scrollable-overlay * {
+            touch-action: pan-y;
+        }
+        .scrollable-overlay input[type=range] {
+            touch-action: pan-x;
+        }
+        #inspector-stage, #inspector-stage * {
+            touch-action: none;
+        }
+        @keyframes currencyPop {
+            0% { transform: scale(1); }
+            45% { transform: scale(1.28); filter: brightness(1.35); }
+            100% { transform: scale(1); }
+        }
+        .currency-pop { animation: currencyPop 0.4s ease-out; }
 
         /* Rarity Borders */
         .rarity-common { border-color: #475569; }
@@ -179,8 +202,8 @@
         <!-- Active Power-Ups Bar (Top Left Inside Arena) -->
         <div id="powerups-hud" class="absolute top-2.5 right-2.5 z-25 pointer-events-none flex flex-col gap-1"></div>
 
-        <!-- Dynamic Popups Container -->
-        <div id="combo-popup-container" class="absolute inset-0 flex items-center justify-center pointer-events-none z-30"></div>
+        <!-- Dynamic Popups Container (Above All Modals!) -->
+        <div id="combo-popup-container" class="absolute inset-0 flex items-center justify-center pointer-events-none z-[90]"></div>
 
         <!-- Active Tower Event / Boss Milestone Banner -->
         <div id="event-banner" class="hidden absolute top-3 left-1/2 -translate-x-1/2 z-25 pointer-events-none bg-slate-900/92 border border-amber-400/90 px-3.5 py-1 rounded-full shadow-lg flex items-center gap-2 text-xs font-bold text-amber-300">
@@ -223,8 +246,8 @@
         </div>
 
         <!-- Pause Overlay -->
-        <div id="pause-overlay" class="hidden absolute inset-0 bg-slate-950/85 backdrop-blur-md z-45 flex flex-col items-center justify-center p-4 text-center">
-            <div class="glass-panel p-5 rounded-2xl max-w-xs w-full border-cyan-400">
+        <div id="pause-overlay" class="scrollable-overlay hidden absolute inset-0 bg-slate-950/85 backdrop-blur-md z-45 flex flex-col items-center justify-start p-4 text-center overflow-y-auto">
+            <div class="glass-panel p-5 rounded-2xl max-w-xs w-full border-cyan-400 my-auto">
                 <h2 class="arcade-font text-lg text-cyan-300 mb-3">PAUSED ⏸️</h2>
                 <p class="text-xs text-slate-300 mb-4">קומה נוכחית: <strong id="pause-floor-lbl" class="text-pink-300">1</strong> • מטבעות בסיבוב: <strong id="pause-coins-lbl" class="text-amber-300">0</strong></p>
                 <div class="space-y-2">
@@ -235,9 +258,9 @@
             </div>
         </div>
 
-        <!-- ==================== MAIN MENU OVERLAY ==================== -->
-        <div id="menu-overlay" class="absolute inset-0 bg-slate-950/88 backdrop-blur-md flex flex-col items-center justify-center z-40 p-2.5 sm:p-3 text-center overflow-y-auto">
-            <div class="max-w-md w-full glass-panel p-3.5 sm:p-4 rounded-2xl border-2 border-pink-400 shadow-2xl relative my-auto">
+        <!-- ==================== MAIN MENU OVERLAY (MOBILE-SAFE TOP ALIGNMENT + SCROLL) ==================== -->
+        <div id="menu-overlay" class="scrollable-overlay absolute inset-0 bg-slate-950/88 backdrop-blur-md flex flex-col items-center justify-start z-40 p-2 sm:p-3 text-center overflow-y-auto">
+            <div class="max-w-md w-full glass-panel p-2.5 sm:p-4 rounded-2xl border-2 border-pink-400 shadow-2xl relative my-auto shrink-0">
 
                 <!-- Top Auth + VIP Status Bar -->
                 <div class="flex items-center justify-between bg-slate-900/90 border border-slate-700/80 rounded-xl px-2.5 py-1.5 mb-2.5 text-xs">
@@ -396,89 +419,95 @@
         </div>
 
         <!-- ==================== 90 HEROES SHOP & INTERACTIVE 3D/2D INSPECTOR ==================== -->
-        <div id="shop-modal" class="hidden absolute inset-0 bg-slate-950/96 backdrop-blur-lg z-50 flex flex-col p-3 sm:p-4">
-            <div class="flex justify-between items-center pb-2 border-b border-slate-800 gap-2 flex-wrap">
+        <div id="shop-modal" class="scrollable-overlay hidden absolute inset-0 bg-slate-950/96 backdrop-blur-lg z-50 flex flex-col p-2.5 sm:p-4">
+            <div class="flex justify-between items-center pb-2 border-b border-slate-800 gap-1.5 flex-wrap">
                 <div class="flex items-center gap-2">
                     <h2 class="font-extrabold text-sm sm:text-lg text-amber-300">🦸 ארסנל 90 הגיבורים</h2>
-                    <span id="shop-unlocked-count" class="text-[11px] bg-slate-800 text-cyan-300 px-2 py-0.5 rounded-full font-bold">1 / 90</span>
+                    <span id="shop-unlocked-count" class="text-[10px] sm:text-[11px] bg-slate-800 text-cyan-300 px-2 py-0.5 rounded-full font-bold">1 / 90</span>
                 </div>
                 <div class="flex items-center gap-1.5">
                     <button id="shop-free-coins-btn" class="bg-amber-500/20 hover:bg-amber-500/35 border border-amber-400 text-amber-300 text-[10px] sm:text-[11px] font-bold px-2 py-1 rounded-lg cursor-pointer">
                         🎬 +200 🪙 חינם
                     </button>
-                    <span id="shop-coins-display" class="font-extrabold text-amber-300 text-xs sm:text-sm bg-slate-900 px-2 py-1 rounded-lg border border-amber-500/40">0 🪙</span>
+                    <span id="shop-coins-display" class="font-extrabold text-amber-300 text-xs bg-slate-900 px-2 py-1 rounded-lg border border-amber-500/40">0 🪙</span>
                     <button id="close-shop-btn" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-rose-600 text-white font-bold cursor-pointer">✕</button>
                 </div>
             </div>
 
             <!-- Search & Category Filter Tabs -->
-            <div class="flex items-center gap-2 pt-2">
-                <input id="shop-search-input" type="text" placeholder="🔍 חפש גיבור או כוח..." class="w-36 sm:w-48 bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1 text-xs text-white focus:outline-none focus:border-pink-400">
+            <div class="flex items-center gap-2 pt-1.5 shrink-0">
+                <input id="shop-search-input" type="text" placeholder="🔍 חפש גיבור או כוח..." class="w-32 sm:w-48 bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-xs text-white focus:outline-none focus:border-pink-400">
                 <div id="shop-tabs" class="flex gap-1.5 overflow-x-auto py-1 flex-1"></div>
             </div>
 
-            <!-- Main Split: Inspector + Grid -->
-            <div class="flex-1 flex flex-col md:flex-row gap-3 overflow-hidden mt-1.5">
+            <!-- Main Split: Responsive Compact Inspector on Mobile + Heroes Grid -->
+            <div class="flex-1 flex flex-col md:flex-row gap-2.5 overflow-hidden mt-1.5 min-h-0">
                 <!-- Inspector Panel -->
-                <div class="md:w-64 shrink-0 bg-slate-900/90 border border-slate-700 rounded-xl p-2.5 flex flex-col justify-between">
-                    <div>
-                        <div id="inspector-stage" class="relative w-full h-32 sm:h-36 bg-slate-950 rounded-xl border border-slate-800 overflow-hidden mb-2 flex items-center justify-center cursor-grab active:cursor-grabbing" title="גרור לסיבוב 360°">
+                <div class="md:w-64 shrink-0 bg-slate-900/90 border border-slate-700 rounded-xl p-2 sm:p-2.5 flex flex-col justify-between">
+                    <div class="flex flex-row md:flex-col gap-2.5 items-center md:items-stretch">
+                        <div id="inspector-stage" class="relative w-28 h-24 sm:w-32 sm:h-28 md:w-full md:h-36 shrink-0 bg-slate-950 rounded-xl border border-slate-800 overflow-hidden md:mb-1.5 flex items-center justify-center cursor-grab active:cursor-grabbing" title="גרור לסיבוב 360°">
                             <div id="inspector-3d-mount" class="w-full h-full flex items-center justify-center"></div>
-                            <canvas id="inspector-2d-canvas" width="130" height="130" class="hidden"></canvas>
-                            <span id="inspector-rarity-badge" class="absolute top-1.5 left-1.5 text-[9px] px-1.5 py-0.5 rounded font-black uppercase">EPIC</span>
-                            <button id="inspector-toggle-view" class="absolute top-1.5 right-1.5 text-[9px] bg-slate-900/90 hover:bg-slate-800 border border-slate-700 px-1.5 py-0.5 rounded text-cyan-300 font-bold cursor-pointer">3D ↻</button>
+                            <canvas id="inspector-2d-canvas" width="130" height="130" class="hidden max-h-full object-contain"></canvas>
+                            <span id="inspector-rarity-badge" class="absolute top-1 left-1 text-[8px] sm:text-[9px] px-1.5 py-0.5 rounded font-black uppercase">EPIC</span>
+                            <button id="inspector-toggle-view" class="absolute top-1 right-1 text-[8px] sm:text-[9px] bg-slate-900/90 hover:bg-slate-800 border border-slate-700 px-1.5 py-0.5 rounded text-cyan-300 font-bold cursor-pointer">3D ↻</button>
                         </div>
-                        <div class="flex justify-between items-start">
-                            <div>
-                                <h3 id="insp-name" class="font-extrabold text-sm text-white">BUBBLE DJINN</h3>
-                                <span id="insp-cat" class="text-[10px] text-slate-400">מקוריים</span>
+                        <div class="flex-1 min-w-0">
+                            <div class="flex justify-between items-start gap-1">
+                                <div class="min-w-0">
+                                    <h3 id="insp-name" class="font-extrabold text-xs sm:text-sm text-white truncate">BUBBLE DJINN</h3>
+                                    <span id="insp-cat" class="text-[10px] text-slate-400">מקוריים</span>
+                                </div>
+                                <button id="btn-compare-hero" class="text-[9px] sm:text-[10px] bg-slate-800 hover:bg-slate-700 border border-slate-600 px-1.5 py-0.5 rounded text-cyan-300 cursor-pointer shrink-0">
+                                    ⚖️ השווה
+                                </button>
                             </div>
-                            <button id="btn-compare-hero" class="text-[10px] bg-slate-800 hover:bg-slate-700 border border-slate-600 px-2 py-0.5 rounded text-cyan-300 cursor-pointer">
-                                ⚖️ השווה
-                            </button>
+                            <p id="insp-perk-desc" class="text-[10px] sm:text-[11px] text-amber-300 font-semibold mt-1 bg-amber-950/30 border border-amber-500/30 p-1 sm:p-1.5 rounded-lg">
+                                תנופה מאוזנת וקפיצה קלילה
+                            </p>
+                            <div id="insp-stats" class="mt-1.5 space-y-1 text-[10px]"></div>
+                            <div id="insp-compare-box" class="hidden mt-1 p-1 bg-slate-950 border border-cyan-500/40 rounded-lg text-[10px] text-cyan-200"></div>
                         </div>
-                        <p id="insp-perk-desc" class="text-[11px] text-amber-300 font-semibold mt-1 bg-amber-950/30 border border-amber-500/30 p-1.5 rounded-lg">
-                            תנופה מאוזנת וקפיצה קלילה
-                        </p>
-                        <div id="insp-stats" class="mt-2 space-y-1 text-[10px]"></div>
-                        <div id="insp-compare-box" class="hidden mt-1.5 p-1.5 bg-slate-950 border border-cyan-500/40 rounded-lg text-[10px] text-cyan-200"></div>
                     </div>
 
-                    <div class="mt-2 space-y-1.5">
-                        <button id="insp-action-btn" class="w-full py-2 rounded-xl font-extrabold text-xs bg-emerald-500 text-slate-950 cursor-pointer shadow-lg">
+                    <div class="mt-2 flex md:flex-col gap-1.5">
+                        <button id="insp-action-btn" class="flex-1 w-full py-1.5 sm:py-2 rounded-xl font-extrabold text-xs bg-emerald-500 text-slate-950 cursor-pointer shadow-lg">
                             נבחר כעת
                         </button>
-                        <button id="insp-trial-btn" class="hidden w-full py-1.5 rounded-xl font-bold text-[11px] bg-purple-600/30 hover:bg-purple-600/50 border border-purple-400 text-purple-200 cursor-pointer">
-                            🎬 נסה חינם לסיבוב 1!
+                        <button id="insp-trial-btn" class="hidden flex-1 w-full py-1.5 rounded-xl font-bold text-[11px] bg-purple-600/30 hover:bg-purple-600/50 border border-purple-400 text-purple-200 cursor-pointer">
+                            🎬 נסה חינם!
                         </button>
                     </div>
                 </div>
 
                 <!-- Heroes Grid -->
-                <div id="shop-grid" class="flex-1 grid grid-cols-2 sm:grid-cols-3 gap-2 overflow-y-auto pr-1 content-start"></div>
+                <div id="shop-grid" class="scrollable-overlay flex-1 grid grid-cols-2 sm:grid-cols-3 gap-2 overflow-y-auto pr-1 content-start min-h-0"></div>
             </div>
         </div>
 
         <!-- ==================== PERMANENT UPGRADES WORKSHOP MODAL ==================== -->
-        <div id="upgrades-modal" class="hidden absolute inset-0 bg-slate-950/96 backdrop-blur-lg z-50 flex flex-col p-4">
-            <div class="flex justify-between items-center pb-2.5 border-b border-slate-800">
+        <div id="upgrades-modal" class="scrollable-overlay hidden absolute inset-0 bg-slate-950/96 backdrop-blur-lg z-50 flex flex-col p-3 sm:p-4">
+            <div class="flex justify-between items-center pb-2.5 border-b border-slate-800 gap-2">
                 <div>
-                    <h2 class="font-extrabold text-base sm:text-lg text-cyan-300">🔧 מעבדת שדרוגי כוח קבועים</h2>
-                    <p class="text-[11px] text-slate-400">שדרג את יכולות הבסיס של כל הגיבורים שלך לתמיד!</p>
+                    <h2 class="font-extrabold text-sm sm:text-lg text-cyan-300">🔧 מעבדת שדרוגי כוח קבועים</h2>
+                    <p class="text-[10px] sm:text-[11px] text-slate-400">שדרג את יכולות הבסיס של כל הגיבורים שלך לתמיד!</p>
                 </div>
-                <div class="flex items-center gap-2">
-                    <span id="upg-coins-display" class="font-extrabold text-amber-300 text-sm bg-slate-900 px-2.5 py-1 rounded-lg border border-amber-500/40">0 🪙</span>
+                <div class="flex items-center gap-1.5 shrink-0">
+                    <span id="upg-coins-display" class="font-extrabold text-amber-300 text-xs sm:text-sm bg-slate-900 px-2.5 py-1 rounded-lg border border-amber-500/40">0 🪙</span>
                     <button id="close-upgrades-btn" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-rose-600 text-white font-bold cursor-pointer">✕</button>
                 </div>
             </div>
-            <div id="upgrades-list" class="flex-1 overflow-y-auto space-y-2.5 mt-3 pr-1"></div>
+            <div id="upgrades-list" class="scrollable-overlay flex-1 overflow-y-auto space-y-2.5 mt-3 pr-1 min-h-0"></div>
         </div>
 
         <!-- ==================== DAILY REWARDS & LUCKY SPIN WHEEL MODAL ==================== -->
-        <div id="daily-modal" class="hidden absolute inset-0 bg-slate-950/96 backdrop-blur-lg z-50 flex flex-col p-3.5 sm:p-4 overflow-y-auto">
-            <div class="flex justify-between items-center pb-2 border-b border-slate-800 shrink-0">
-                <h2 class="font-extrabold text-base sm:text-lg text-fuchsia-300">🎡 יומן מתנות וגלגל המזל</h2>
-                <button id="close-daily-btn" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-rose-600 text-white font-bold cursor-pointer">✕</button>
+        <div id="daily-modal" class="scrollable-overlay hidden absolute inset-0 bg-slate-950/96 backdrop-blur-lg z-50 flex flex-col p-3 sm:p-4 overflow-y-auto">
+            <div class="flex justify-between items-center pb-2 border-b border-slate-800 shrink-0 gap-2">
+                <h2 class="font-extrabold text-sm sm:text-lg text-fuchsia-300">🎡 יומן מתנות וגלגל המזל</h2>
+                <div class="flex items-center gap-1.5">
+                    <span id="daily-coins-display" class="font-extrabold text-amber-300 text-xs bg-slate-900 px-2 py-1 rounded-lg border border-amber-500/40">0 🪙</span>
+                    <span id="daily-gems-display" class="font-extrabold text-fuchsia-300 text-xs bg-slate-900 px-2 py-1 rounded-lg border border-fuchsia-500/40">0 💎</span>
+                    <button id="close-daily-btn" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-rose-600 text-white font-bold cursor-pointer">✕</button>
+                </div>
             </div>
 
             <div class="grid grid-cols-1 md:grid-cols-2 gap-3 mt-3 flex-1">
@@ -522,45 +551,50 @@
         </div>
 
         <!-- ==================== MISSIONS, DAILY QUESTS & SEASON BATTLE PASS MODAL ==================== -->
-        <div id="missions-modal" class="hidden absolute inset-0 bg-slate-950/96 backdrop-blur-lg z-50 flex flex-col p-3.5 sm:p-4">
-            <div class="flex justify-between items-center pb-2 border-b border-slate-800">
+        <div id="missions-modal" class="scrollable-overlay hidden absolute inset-0 bg-slate-950/96 backdrop-blur-lg z-50 flex flex-col p-3 sm:p-4">
+            <div class="flex justify-between items-center pb-2 border-b border-slate-800 gap-1.5 flex-wrap">
                 <div class="flex gap-1.5">
-                    <button id="tab-btn-quests" class="px-3 py-1 rounded-lg text-xs font-extrabold bg-emerald-500 text-slate-950 cursor-pointer">🎯 משימות והישגים</button>
-                    <button id="tab-btn-pass" class="px-3 py-1 rounded-lg text-xs font-extrabold bg-slate-800 text-indigo-300 cursor-pointer">🏆 באטל פאס עונתי</button>
+                    <button id="tab-btn-quests" class="px-2.5 sm:px-3 py-1 rounded-lg text-[11px] sm:text-xs font-extrabold bg-emerald-500 text-slate-950 cursor-pointer">🎯 משימות והישגים</button>
+                    <button id="tab-btn-pass" class="px-2.5 sm:px-3 py-1 rounded-lg text-[11px] sm:text-xs font-extrabold bg-slate-800 text-indigo-300 cursor-pointer">🏆 באטל פאס</button>
                 </div>
-                <button id="close-missions-btn" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-rose-600 text-white font-bold cursor-pointer">✕</button>
+                <div class="flex items-center gap-1.5">
+                    <span id="missions-coins-display" class="font-extrabold text-amber-300 text-xs bg-slate-900 px-2 py-1 rounded-lg border border-amber-500/40">0 🪙</span>
+                    <span id="missions-gems-display" class="font-extrabold text-fuchsia-300 text-xs bg-slate-900 px-2 py-1 rounded-lg border border-fuchsia-500/40">0 💎</span>
+                    <button id="close-missions-btn" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-rose-600 text-white font-bold cursor-pointer">✕</button>
+                </div>
             </div>
 
             <!-- Quests View -->
-            <div id="missions-list" class="flex-1 overflow-y-auto space-y-2 mt-3 pr-1"></div>
+            <div id="missions-list" class="scrollable-overlay flex-1 overflow-y-auto space-y-2 mt-2.5 pr-1 min-h-0"></div>
 
             <!-- Season Battle Pass View -->
-            <div id="battlepass-view" class="hidden flex-1 flex flex-col overflow-hidden mt-3">
-                <div class="bg-gradient-to-r from-indigo-950 via-purple-950 to-slate-900 border border-indigo-400/50 rounded-xl p-3 mb-2.5 flex items-center justify-between gap-2">
-                    <div>
+            <div id="battlepass-view" class="hidden flex-1 flex flex-col overflow-hidden mt-2.5 min-h-0">
+                <div class="bg-gradient-to-r from-indigo-950 via-purple-950 to-slate-900 border border-indigo-400/50 rounded-xl p-2.5 sm:p-3 mb-2 flex items-center justify-between gap-2 shrink-0">
+                    <div class="min-w-0">
                         <div class="text-xs font-extrabold text-amber-300">🏆 עונה 1: עליית הגיבורים</div>
                         <div class="text-[11px] text-slate-300">רמה <strong id="pass-cur-lvl" class="text-white">1</strong> • XP: <span id="pass-cur-xp">0 / 100</span> (כל קומה = 1 XP)</div>
-                        <div class="w-44 sm:w-64 h-1.5 bg-slate-800 rounded-full overflow-hidden mt-1">
+                        <div class="w-36 sm:w-64 h-1.5 bg-slate-800 rounded-full overflow-hidden mt-1">
                             <div id="pass-xp-bar" class="h-full bg-gradient-to-r from-cyan-400 to-fuchsia-400" style="width:0%"></div>
                         </div>
                     </div>
-                    <button id="btn-unlock-gold-pass" class="px-3 py-2 rounded-xl bg-gradient-to-r from-amber-400 to-yellow-500 text-slate-950 font-black text-xs cursor-pointer shadow-lg shrink-0">
+                    <button id="btn-unlock-gold-pass" class="px-2.5 sm:px-3 py-2 rounded-xl bg-gradient-to-r from-amber-400 to-yellow-500 text-slate-950 font-black text-[11px] sm:text-xs cursor-pointer shadow-lg shrink-0">
                         👑 שדרג ל-Gold Pass (150 💎)
                     </button>
                 </div>
-                <div id="pass-tiers-list" class="flex-1 overflow-y-auto space-y-2 pr-1"></div>
+                <div id="pass-tiers-list" class="scrollable-overlay flex-1 overflow-y-auto space-y-2 pr-1 min-h-0"></div>
             </div>
         </div>
 
         <!-- ==================== VIP & GEM COMMERCIAL STORE MODAL ==================== -->
-        <div id="vip-modal" class="hidden absolute inset-0 bg-slate-950/96 backdrop-blur-lg z-50 flex flex-col p-3.5 sm:p-4 overflow-y-auto">
-            <div class="flex justify-between items-center pb-2.5 border-b border-slate-800">
+        <div id="vip-modal" class="scrollable-overlay hidden absolute inset-0 bg-slate-950/96 backdrop-blur-lg z-50 flex flex-col p-3 sm:p-4 overflow-y-auto">
+            <div class="flex justify-between items-center pb-2.5 border-b border-slate-800 gap-2 shrink-0">
                 <div>
-                    <h2 class="font-extrabold text-base sm:text-lg text-amber-300">💎 חנות פרימיום, יהלומים ו-VIP</h2>
+                    <h2 class="font-extrabold text-sm sm:text-lg text-amber-300">💎 חנות פרימיום, יהלומים ו-VIP</h2>
                     <p class="text-[10px] text-slate-400">מוכן לחיבור Stripe / Google Play / App Store / CrazyGames IAP</p>
                 </div>
-                <div class="flex items-center gap-2">
-                    <span id="vip-gems-balance" class="font-extrabold text-fuchsia-300 text-xs bg-slate-900 px-2.5 py-1 rounded-lg border border-fuchsia-500/40">0 💎</span>
+                <div class="flex items-center gap-1.5 shrink-0">
+                    <span id="vip-coins-balance" class="font-extrabold text-amber-300 text-xs bg-slate-900 px-2 py-1 rounded-lg border border-amber-500/40">0 🪙</span>
+                    <span id="vip-gems-balance" class="font-extrabold text-fuchsia-300 text-xs bg-slate-900 px-2 py-1 rounded-lg border border-fuchsia-500/40">0 💎</span>
                     <button id="close-vip-btn" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-rose-600 text-white font-bold cursor-pointer">✕</button>
                 </div>
             </div>
@@ -632,8 +666,8 @@
         </div>
 
         <!-- ==================== SETTINGS MODAL ==================== -->
-        <div id="settings-modal" class="hidden absolute inset-0 bg-slate-950/95 backdrop-blur-lg z-50 flex flex-col items-center justify-center p-4 overflow-y-auto">
-            <div class="max-w-sm w-full glass-panel p-4 sm:p-5 rounded-2xl border-cyan-400 my-auto">
+        <div id="settings-modal" class="scrollable-overlay hidden absolute inset-0 bg-slate-950/95 backdrop-blur-lg z-50 flex flex-col items-center justify-start p-3 sm:p-4 overflow-y-auto">
+            <div class="max-w-sm w-full glass-panel p-4 sm:p-5 rounded-2xl border-cyan-400 my-auto shrink-0">
                 <div class="flex justify-between items-center pb-2.5 border-b border-slate-800 mb-3">
                     <h2 class="font-extrabold text-base text-cyan-300">⚙️ הגדרות משחק, סאונד ושליטה</h2>
                     <button id="close-settings-btn" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-rose-600 text-white font-bold cursor-pointer">✕</button>
@@ -698,41 +732,45 @@
         </div>
 
         <!-- ==================== 1v1 MULTIPLAYER LOBBY MODAL ==================== -->
-        <div id="pvp-modal" class="hidden absolute inset-0 bg-slate-950/95 backdrop-blur-lg z-50 flex flex-col items-center justify-center p-4">
-            <div class="max-w-sm w-full glass-panel p-5 rounded-2xl border-purple-400 text-center">
+        <div id="pvp-modal" class="scrollable-overlay hidden absolute inset-0 bg-slate-950/95 backdrop-blur-lg z-50 flex flex-col items-center justify-start p-3 sm:p-4 overflow-y-auto">
+            <div class="max-w-sm w-full glass-panel p-4 sm:p-5 rounded-2xl border-purple-400 text-center my-auto shrink-0">
                 <div class="flex justify-between items-center pb-3 border-b border-slate-800 mb-3">
                     <h2 class="font-extrabold text-base text-purple-300">⚔️ זירת תחרות 1v1 בזמן אמת</h2>
                     <button id="close-pvp-btn" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-rose-600 text-white font-bold cursor-pointer">✕</button>
                 </div>
 
                 <p class="text-xs text-slate-300 mb-3 leading-relaxed">
-                    מגדל זהה לשני השחקנים! כל <strong class="text-amber-300">50 קומות</strong> או קומבו x3 משגרים הפרעה ליריב. תומך גם בסנכרון חי בין לשוניות בחדר פרטי! דמי כניסה: <strong>50 🪙</strong> • קופת מנצח: <strong class="text-emerald-300">120 🪙</strong>.
+                    מגדל זהה לשני השחקנים! כל <strong class="text-amber-300">50 קומות</strong> או קומבו x3 משגרים הפרעה ליריב. דמי כניסה: <strong>50 🪙</strong> • קופת מנצח: <strong class="text-emerald-300">120 🪙</strong>.
                 </p>
 
                 <button id="btn-quick-match" class="w-full py-3 px-4 mb-3 rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white font-extrabold text-xs shadow-lg cursor-pointer">
-                    ⚡ קרב מהיר אונליין (חיפוש יריב)
+                    ⚡ קרב מהיר אונליין (חיפוש יריב אוטומטי)
                 </button>
 
                 <div class="bg-slate-900/90 border border-slate-700 rounded-xl p-3 mb-3">
-                    <div class="text-xs font-bold text-slate-300 mb-2">שחק נגד חבר (חדר פרטי מסונכרן):</div>
+                    <div class="text-xs font-bold text-slate-200 mb-2">👥 חדר פרטי לחברים בלבד (ללא בוטים!):</div>
                     <div id="room-create-area">
                         <button id="btn-create-room" class="w-full py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-purple-400/50 text-purple-200 font-bold text-xs cursor-pointer mb-2">
-                            ➕ צור קוד חדר פרטי
+                            ➕ צור קוד חדר פרטי והמתן לחבר
                         </button>
                         <div class="flex gap-1.5">
-                            <input id="join-room-input" type="text" maxlength="4" placeholder="הזן קוד (4 תווים)" class="flex-1 bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-center font-mono uppercase text-xs text-white">
-                            <button id="btn-join-room" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs cursor-pointer">הצטרף</button>
+                            <input id="join-room-input" type="text" maxlength="4" placeholder="הזן קוד (4 תווים)" class="flex-1 bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-center font-mono uppercase text-xs text-white focus:outline-none focus:border-emerald-400">
+                            <button id="btn-join-room" class="px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs cursor-pointer">הצטרף לחבר</button>
                         </div>
+                        <div id="join-room-feedback" class="hidden text-[11px] font-bold text-rose-400 mt-2"></div>
                     </div>
 
                     <div id="room-active-area" class="hidden">
-                        <div class="text-[11px] text-slate-400">קוד החדר שלך:</div>
+                        <div class="text-[11px] text-slate-400">שתף את הקוד עם החבר שלך:</div>
                         <div id="room-code-display" class="arcade-font text-xl text-amber-300 my-1.5 tracking-widest">A7B2</div>
-                        <div class="flex gap-1.5 justify-center mb-2">
-                            <button id="btn-copy-code" class="px-2.5 py-1 rounded bg-slate-800 text-[11px] text-cyan-300 border border-slate-600 cursor-pointer">📋 העתק קוד</button>
-                            <button id="btn-whatsapp-share" class="px-2.5 py-1 rounded bg-emerald-700 text-[11px] text-white font-bold cursor-pointer">📲 הזמן בוואטסאפ</button>
+                        <div class="flex gap-1.5 justify-center flex-wrap mb-2">
+                            <button id="btn-copy-code" class="px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-[11px] text-cyan-300 border border-slate-600 cursor-pointer">📋 העתק קוד</button>
+                            <button id="btn-whatsapp-share" class="px-2.5 py-1 rounded bg-emerald-700 hover:bg-emerald-600 text-[11px] text-white font-bold cursor-pointer">📲 שלח הזמנה בוואטסאפ</button>
                         </div>
-                        <div id="room-status-text" class="text-[11px] text-purple-300 animate-pulse">ממתין לחבר שיצטרף (או בוט חכם תוך 5 שניות)...</div>
+                        <div id="room-status-text" class="text-[11px] text-purple-300 animate-pulse mb-2">⏳ ממתין לחבר שיתחבר עם הקוד... (המשחק יתחיל רק כשחבר יצטרף)</div>
+                        <button id="btn-cancel-room" class="w-full py-1.5 rounded-lg bg-slate-800 hover:bg-rose-900/60 border border-rose-500/40 text-rose-300 text-[11px] font-bold cursor-pointer">
+                            ✕ בטל חדר פרטי
+                        </button>
                     </div>
                 </div>
 
@@ -743,7 +781,7 @@
         </div>
 
         <!-- ==================== PARITY CHECK MODAL (90/90) ==================== -->
-        <div id="parity-modal" class="hidden absolute inset-0 bg-slate-950/96 backdrop-blur-lg z-50 flex flex-col p-4">
+        <div id="parity-modal" class="scrollable-overlay hidden absolute inset-0 bg-slate-950/96 backdrop-blur-lg z-50 flex flex-col p-4">
             <div class="flex justify-between items-center pb-2 border-b border-slate-800">
                 <div>
                     <h2 class="font-extrabold text-sm sm:text-base text-cyan-300">✅ בדיקת זוגיות מודלים (Hero Parity Check 2D ↔ 3D)</h2>
@@ -1427,33 +1465,151 @@
         };
 
         // =========================================================================
-        // 5. LIVE CROSS-TAB / MULTIPLAYER SYNC CHANNEL (FOR REAL PRIVATE ROOMS!)
+        // 5. REAL-TIME P2P (WEBRTC PEERJS) + BROADCASTCHANNEL FOR FRIEND 1v1 ROOMS
         // =========================================================================
         const LivePvPBus = {
-            channel: typeof BroadcastChannel !== "undefined" ? new BroadcastChannel("htc_pvp_live_v4") : null,
+            channel: typeof BroadcastChannel !== "undefined" ? new BroadcastChannel("htc_pvp_live_v5") : null,
+            peer: null,
+            conn: null,
             roomCode: null,
             peerId: "p_" + Math.random().toString(36).slice(2, 8),
             isLivePeer: false,
+            onMsgCallback: null,
 
             init(onMessage) {
-                if (!this.channel) return;
-                this.channel.onmessage = (ev) => {
-                    const data = ev.data;
-                    if (!data || data.sender === this.peerId) return;
-                    if (this.roomCode && data.roomCode === this.roomCode) {
-                        onMessage(data);
-                    }
+                this.onMsgCallback = onMessage;
+                if (this.channel) {
+                    this.channel.onmessage = (ev) => {
+                        const data = ev.data;
+                        if (!data || data.sender === this.peerId) return;
+                        if (this.roomCode && data.roomCode === this.roomCode) {
+                            if (this.onMsgCallback) this.onMsgCallback(data);
+                        }
+                    };
+                }
+            },
+
+            cleanupPeer() {
+                if (this.conn) {
+                    try { this.conn.close(); } catch (e) {}
+                    this.conn = null;
+                }
+                if (this.peer) {
+                    try { this.peer.destroy(); } catch (e) {}
+                    this.peer = null;
+                }
+                this.isLivePeer = false;
+            },
+
+            closeRoom() {
+                this.roomCode = null;
+                this.cleanupPeer();
+            },
+
+            hostRoom(code, onStatus) {
+                this.cleanupPeer();
+                this.roomCode = code;
+                if (typeof Peer === "undefined") {
+                    if (onStatus) onStatus("local_only");
+                    return;
+                }
+                try {
+                    this.peer = new Peer(`htc-room-v5-${code}`);
+                    this.peer.on("open", () => {
+                        if (onStatus) onStatus("ready");
+                    });
+                    this.peer.on("connection", (conn) => {
+                        this.conn = conn;
+                        this.bindDataConn(conn);
+                    });
+                    this.peer.on("error", (err) => {
+                        console.warn("PeerJS host warning:", err);
+                        if (onStatus) onStatus("error", err);
+                    });
+                } catch (e) {
+                    console.warn("PeerJS init fallback:", e);
+                }
+            },
+
+            joinRoom(code, guestInfo, onResult) {
+                this.cleanupPeer();
+                this.roomCode = code;
+                let resolved = false;
+
+                const finish = (ok, reason) => {
+                    if (resolved) return;
+                    resolved = true;
+                    if (onResult) onResult(ok, reason);
                 };
+
+                // 1. BroadcastChannel (instant if friend is on another tab on same device)
+                if (this.channel) {
+                    this.send("join_request", guestInfo);
+                }
+
+                // 2. PeerJS WebRTC (connects across phones/PCs over the internet!)
+                if (typeof Peer !== "undefined") {
+                    try {
+                        this.peer = new Peer();
+                        this.peer.on("open", () => {
+                            if (resolved || !this.roomCode) return;
+                            const conn = this.peer.connect(`htc-room-v5-${code}`, { reliable: true });
+                            this.conn = conn;
+                            this.bindDataConn(conn, () => {
+                                this.send("join_request", guestInfo);
+                            });
+                        });
+                        this.peer.on("error", (err) => {
+                            if (err && err.type === "peer-unavailable") {
+                                // Give BroadcastChannel 450ms in case host is local without PeerJS
+                                setTimeout(() => {
+                                    if (!this.isLivePeer) finish(false, "not_found");
+                                }, 450);
+                            }
+                        });
+                    } catch (e) {}
+                }
+
+                // Timeout after 6.5s if no real human host responded (NEVER spawns a bot!)
+                setTimeout(() => {
+                    if (this.isLivePeer) {
+                        finish(true);
+                    } else {
+                        this.closeRoom();
+                        finish(false, "timeout");
+                    }
+                }, 6500);
+            },
+
+            bindDataConn(conn, onOpenCb) {
+                conn.on("open", () => {
+                    if (onOpenCb) onOpenCb();
+                });
+                conn.on("data", (data) => {
+                    if (!data || data.sender === this.peerId) return;
+                    if (this.onMsgCallback) this.onMsgCallback(data);
+                });
+                conn.on("close", () => {
+                    if (this.isLivePeer && this.onMsgCallback) {
+                        this.onMsgCallback({ type: "peer_disconnected", roomCode: this.roomCode });
+                    }
+                });
             },
 
             send(type, payload = {}) {
-                if (!this.channel || !this.roomCode) return;
-                this.channel.postMessage({
+                if (!this.roomCode) return;
+                const packet = {
                     sender: this.peerId,
                     roomCode: this.roomCode,
                     type,
                     ...payload
-                });
+                };
+                if (this.conn && this.conn.open) {
+                    try { this.conn.send(packet); } catch (e) {}
+                }
+                if (this.channel) {
+                    try { this.channel.postMessage(packet); } catch (e) {}
+                }
             }
         };
 
@@ -1479,6 +1635,7 @@
                 this.runGems = 0;
                 this.maxFloor = 1;
                 this.combo = 0;
+                this.maxRunCombo = 0;
                 this.comboTimer = 0;
                 this.lastLandedFloor = 1;
                 this.cameraY = 0;
@@ -1566,6 +1723,7 @@
                 this.runGems = 0;
                 this.maxFloor = 1;
                 this.combo = 0;
+                this.maxRunCombo = 0;
                 this.comboTimer = 0;
                 this.lastLandedFloor = 1;
                 this.cameraY = 0;
@@ -1607,6 +1765,10 @@
                 this.player.groundedPlat = basePlat;
 
                 this.generateFloorsUpTo(130);
+
+                if (typeof renderer3D !== "undefined" && renderer3D) {
+                    renderer3D.clearWorldMeshes();
+                }
 
                 if (this.isPvP) {
                     const botHero = HERO_ROSTER[Math.floor(Math.random() * HERO_ROSTER.length)];
@@ -1825,11 +1987,30 @@
                 }
 
                 let buffChanged = false;
+                const hadJetpack = this.buffs.jetpack > 0;
                 for (const k of ["jetpack", "magnet", "freeze", "star"]) {
                     if (this.buffs[k] > 0) {
                         this.buffs[k] = Math.max(0, this.buffs[k] - dt);
                         if (this.buffs[k] === 0) buffChanged = true;
                     }
+                }
+                if (hadJetpack && this.buffs.jetpack === 0) {
+                    // Safe upward glide & safety platform right beneath player when Jetpack ends!
+                    p.vy = -420;
+                    const safeY = p.y + p.height + 28;
+                    this.platforms.push({
+                        x: Math.max(24, Math.min(WORLD_CONFIG.logicalWidth - 204, p.x - 70)),
+                        y: safeY,
+                        width: 180,
+                        height: 18,
+                        floor: this.maxFloor,
+                        type: "golden",
+                        vx: 0,
+                        conveyorSpeed: 0,
+                        cracking: false,
+                        crackTimer: 0,
+                        broken: false
+                    });
                 }
                 if (buffChanged) UIController.updatePowerupsHUD();
 
@@ -2013,13 +2194,17 @@
                     p.vy += grav * dt;
                     p.y += p.vy * dt;
 
-                    // Somersault spin during super jump
-                    if (p.isSuperJumping) {
-                        p.flipAngle += dt * 11.5 * p.facing;
+                    // 2D-only aerial spin during fast upward ascent; ALWAYS levels 100% upright before falling/landing!
+                    if (p.isSuperJumping && p.vy < -180) {
+                        p.flipAngle += dt * 14.0 * p.facing;
                         if (Math.abs(p.flipAngle) >= Math.PI * 2) {
                             p.flipAngle = 0;
                             p.isSuperJumping = false;
                         }
+                    } else {
+                        p.isSuperJumping = false;
+                        p.flipAngle *= Math.max(0, 1 - dt * 18);
+                        if (Math.abs(p.flipAngle) < 0.05) p.flipAngle = 0;
                     }
 
                     // Swept Platform Landing Collision (Triggers ONCE upon touchdown!)
@@ -2223,6 +2408,10 @@
 
                     if (!fromJetpack && diff >= 2) {
                         this.combo += (diff - 1);
+                        if (this.combo > this.maxRunCombo) this.maxRunCombo = this.combo;
+                        if (this.combo > (SaveManager.state.stats.maxCombo || 0)) {
+                            SaveManager.state.stats.maxCombo = this.combo;
+                        }
                         this.comboTimer = maxComboTime;
                         SoundEngine.combo(this.combo);
                         const hero = this.getHero();
@@ -2356,8 +2545,9 @@
                     CommercialSDK.happyTime();
                 }
 
-                // Clear 1-run trial hero after the run ends
+                // Clear 1-run trial hero & reset runCoins after banking so HUD never double-counts!
                 st.trialHeroId = null;
+                this.runCoins = 0;
 
                 st.coins += finalCoinsEarned;
                 st.stats.totalCoins += finalCoinsEarned;
@@ -2369,7 +2559,7 @@
                     CommercialSDK.happyTime();
                 }
                 if (this.maxFloor > st.stats.maxFloor) st.stats.maxFloor = this.maxFloor;
-                if (this.combo > st.stats.maxCombo) st.stats.maxCombo = this.combo;
+                if (this.maxRunCombo > st.stats.maxCombo) st.stats.maxCombo = this.maxRunCombo;
                 if (this.score > st.highScore) st.highScore = this.score;
                 if (this.mode === "3D") st.stats.games3D++;
                 SaveManager.save();
@@ -2824,59 +3014,59 @@
                     bodyGroup.add(head);
                 }
 
-                const visor = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.1, 0.34), matAccent);
-                visor.position.set(0.24, isRound ? 0.96 : 1.54, 0);
+                const visor = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.11, 0.14), matAccent);
+                visor.position.set(0, isRound ? 0.96 : 1.54, isRound ? 0.52 : 0.29);
                 bodyGroup.add(visor);
 
                 const headTopY = isRound ? 1.42 : 1.82;
                 if (s.head.startsWith("spiky")) {
                     for (let i = -1; i <= 1; i++) {
                         const spike = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.44, 6), matAccent);
-                        spike.position.set(i * 0.12, headTopY + 0.12, i * 0.08);
+                        spike.position.set(i * 0.14, headTopY + 0.12, -0.04);
                         spike.rotation.z = -i * 0.35;
                         bodyGroup.add(spike);
                     }
                 } else if (s.head === "horns" || s.head === "ears") {
                     const hornL = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.36, 8), matAccent);
-                    hornL.position.set(0, headTopY + 0.08, -0.2);
+                    hornL.position.set(-0.18, headTopY + 0.08, 0);
                     const hornR = hornL.clone();
-                    hornR.position.z = 0.2;
+                    hornR.position.x = 0.18;
                     bodyGroup.add(hornL, hornR);
                 } else if (s.head === "crown" || s.head === "cap" || s.head === "helmet" || s.head === "strawhat") {
                     const brimW = s.head === "strawhat" ? 0.92 : 0.68;
                     const hat = new THREE.Mesh(new THREE.CylinderGeometry(0.3, brimW / 2, 0.18, 14), matAccent);
-                    hat.position.set(0.04, headTopY, 0);
+                    hat.position.set(0, headTopY, 0);
                     bodyGroup.add(hat);
                 } else if (s.head === "wizardhat" || s.head === "elfhat") {
                     const cone = new THREE.Mesh(new THREE.ConeGeometry(0.32, 0.62, 12), matSecondary);
-                    cone.position.set(-0.05, headTopY + 0.22, 0);
-                    cone.rotation.z = 0.25;
+                    cone.position.set(0, headTopY + 0.22, -0.04);
+                    cone.rotation.x = -0.2;
                     bodyGroup.add(cone);
                 } else if (s.head === "antenna") {
                     const ant = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.06, 0.42, 8), matPrimary);
-                    ant.position.set(-0.1, headTopY + 0.14, 0);
-                    ant.rotation.z = 0.45;
+                    ant.position.set(0, headTopY + 0.14, -0.05);
+                    ant.rotation.x = -0.35;
                     bodyGroup.add(ant);
                 }
 
                 if (s.prop === "cape") {
-                    const cape = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.92, 0.66), matSecondary);
-                    cape.position.set(-torsoW / 2 - 0.12, 0.78, 0);
-                    cape.rotation.z = 0.28;
+                    const cape = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.92, 0.08), matSecondary);
+                    cape.position.set(0, 0.78, -torsoD / 2 - 0.08);
+                    cape.rotation.x = 0.22;
                     bodyGroup.add(cape);
                 } else if (s.prop === "wings") {
-                    const wingGeo = new THREE.BoxGeometry(0.1, 0.62, 0.85);
+                    const wingGeo = new THREE.BoxGeometry(0.85, 0.62, 0.1);
                     const wingL = new THREE.Mesh(wingGeo, matAccent);
-                    wingL.position.set(-0.22, 1.05, -0.48);
-                    wingL.rotation.y = 0.45;
+                    wingL.position.set(-0.52, 1.05, -0.24);
+                    wingL.rotation.y = -0.35;
                     const wingR = wingL.clone();
-                    wingR.position.z = 0.48;
-                    wingR.rotation.y = -0.45;
+                    wingR.position.x = 0.52;
+                    wingR.rotation.y = 0.35;
                     bodyGroup.add(wingL, wingR);
                 } else if (s.prop === "shield") {
                     const shield = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.38, 0.08, 16), matAccent);
                     shield.rotation.x = Math.PI / 2;
-                    shield.position.set(0.1, 0.88, torsoD / 2 + 0.16);
+                    shield.position.set(-torsoW / 2 - 0.14, 0.88, 0.22);
                     bodyGroup.add(shield);
                 } else if (s.prop === "sword" || s.prop.startsWith("lightsaber")) {
                     const blade = new THREE.Mesh(new THREE.BoxGeometry(0.08, 1.15, 0.12), matAccent);
@@ -2993,12 +3183,13 @@
                 this.dirLight.shadow.mapSize.height = 1024;
                 this.scene.add(this.dirLight);
 
-                // Shared Geometries for Zero VRAM Leak
+                // Shared Geometries & Cached Icon Textures for Zero VRAM Leak
                 this.sharedCoinGeo = new THREE.CylinderGeometry(0.36, 0.36, 0.12, 16);
                 this.sharedCoinGeo.rotateX(Math.PI / 2);
                 this.sharedGemGeo = new THREE.OctahedronGeometry(0.42, 0);
                 this.sharedBadgeGeo = new THREE.PlaneGeometry(1.15, 0.52);
-                this.sharedPowerupGeo = new THREE.OctahedronGeometry(0.48, 1);
+                this.sharedPowerupRingGeo = new THREE.TorusGeometry(0.56, 0.055, 8, 24);
+                this.powerupIconTextures = new Map();
 
                 // Scenic 3D Floating World Props
                 this.scenicGroup = new THREE.Group();
@@ -3063,7 +3254,17 @@
                 this.shieldSphere.visible = false;
                 this.scene.add(this.shieldSphere);
 
+                // 3D Landing Target Indicator Ring (Projects onto Platform Beneath Player!)
+                this.landingRing = new THREE.Mesh(
+                    new THREE.TorusGeometry(0.55, 0.06, 8, 24),
+                    new THREE.MeshBasicMaterial({ color: "#38bdf8", transparent: true, opacity: 0.78 })
+                );
+                this.landingRing.rotation.x = Math.PI / 2;
+                this.landingRing.visible = false;
+                this.scene.add(this.landingRing);
+
                 this.oppMesh = null;
+                this.oppHeroId = null;
 
                 // Animated 3D Lava & Under-glow Light
                 this.lavaMat = new THREE.MeshStandardMaterial({
@@ -3121,6 +3322,32 @@
 
             to3DY(logicalY) {
                 return (WORLD_CONFIG.logicalHeight - logicalY) * this.SCALE;
+            }
+
+            clearWorldMeshes() {
+                for (const entry of this.platformMeshes.values()) {
+                    this.scene.remove(entry.mesh);
+                    entry.geom.dispose();
+                    entry.mat.dispose();
+                    entry.badgeMat.dispose();
+                }
+                this.platformMeshes.clear();
+                for (const entry of this.coinMeshes.values()) {
+                    this.scene.remove(entry.mesh);
+                    entry.mat.dispose();
+                }
+                this.coinMeshes.clear();
+                for (const entry of this.powerupMeshes.values()) {
+                    this.scene.remove(entry.group);
+                    entry.ringMat.dispose();
+                    entry.spriteMat.dispose();
+                }
+                this.powerupMeshes.clear();
+                if (this.oppMesh) {
+                    this.scene.remove(this.oppMesh);
+                    this.oppMesh = null;
+                    this.oppHeroId = null;
+                }
             }
 
             ensurePlayerHeroMesh() {
@@ -3235,33 +3462,81 @@
                     }
                 }
 
-                // Sync 3D Powerups
+                // Sync 3D Powerups (Glowing 3D Ring + Crisp Camera-Facing Icon Image)
                 const activePws = new Set();
-                const pwColors = { jetpack: "#f97316", shield: "#38bdf8", magnet: "#ec4899", freeze: "#22d3ee", star: "#facc15" };
+                const pwStyles = {
+                    jetpack: { color: "#f97316", icon: "🚀" },
+                    shield: { color: "#38bdf8", icon: "🛡️" },
+                    magnet: { color: "#ec4899", icon: "🧲" },
+                    freeze: { color: "#22d3ee", icon: "❄️" },
+                    star: { color: "#facc15", icon: "⭐" }
+                };
                 for (let i = 0; i < eng.powerups.length; i++) {
                     const pw = eng.powerups[i];
                     if (pw.collected || pw.y < eng.cameraY - 220 || pw.y > eng.cameraY + WORLD_CONFIG.logicalHeight + 140) continue;
                     activePws.add(i);
                     let entry = this.powerupMeshes.get(i);
                     if (!entry) {
-                        const col = pwColors[pw.type] || "#38bdf8";
-                        const mat = new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: 0.65, metalness: 0.5, roughness: 0.2 });
-                        const mesh = new THREE.Mesh(this.sharedPowerupGeo, mat);
-                        this.scene.add(mesh);
-                        entry = { mesh, mat };
+                        const st = pwStyles[pw.type] || { color: "#38bdf8", icon: "⚡" };
+                        const iconTex = this.getPowerupIconTexture(pw.type, st.icon, st.color);
+
+                        const group = new THREE.Group();
+                        const ringMat = new THREE.MeshStandardMaterial({
+                            color: st.color,
+                            emissive: st.color,
+                            emissiveIntensity: 0.75,
+                            metalness: 0.5,
+                            roughness: 0.2
+                        });
+                        const ringMesh = new THREE.Mesh(this.sharedPowerupRingGeo, ringMat);
+                        const spriteMat = new THREE.SpriteMaterial({ map: iconTex, transparent: true });
+                        const sprite = new THREE.Sprite(spriteMat);
+                        sprite.scale.set(1.08, 1.08, 1);
+
+                        group.add(ringMesh, sprite);
+                        this.scene.add(group);
+                        entry = { group, ringMesh, ringMat, spriteMat };
                         this.powerupMeshes.set(i, entry);
                     }
-                    entry.mesh.position.set(this.to3DX(pw.x, 0), this.to3DY(pw.y) + Math.sin(t * 1.3 + pw.phase) * 0.18, 0);
-                    entry.mesh.rotation.y = t * 2.0;
-                    entry.mesh.rotation.x = t * 1.1;
+                    entry.group.position.set(this.to3DX(pw.x, 0), this.to3DY(pw.y) + Math.sin(t * 1.3 + pw.phase) * 0.18, 0);
+                    entry.ringMesh.rotation.y = t * 2.1;
+                    entry.ringMesh.rotation.x = Math.sin(t * 1.5) * 0.45;
                 }
                 for (const [idx, entry] of this.powerupMeshes.entries()) {
                     if (!activePws.has(idx)) {
-                        this.scene.remove(entry.mesh);
-                        entry.mat.dispose();
+                        this.scene.remove(entry.group);
+                        entry.ringMat.dispose();
+                        entry.spriteMat.dispose();
                         this.powerupMeshes.delete(idx);
                     }
                 }
+            }
+
+            getPowerupIconTexture(type, icon, color) {
+                if (this.powerupIconTextures.has(type)) return this.powerupIconTextures.get(type);
+                const c = document.createElement("canvas");
+                c.width = 128;
+                c.height = 128;
+                const ctx = c.getContext("2d");
+
+                // Glowing circular badge + crisp centered icon
+                ctx.fillStyle = "rgba(15, 23, 42, 0.92)";
+                ctx.beginPath();
+                ctx.arc(64, 64, 52, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.strokeStyle = color;
+                ctx.lineWidth = 8;
+                ctx.stroke();
+
+                ctx.font = "62px sans-serif";
+                ctx.textAlign = "center";
+                ctx.textBaseline = "middle";
+                ctx.fillText(icon, 64, 68);
+
+                const tex = new THREE.CanvasTexture(c);
+                this.powerupIconTextures.set(type, tex);
+                return tex;
             }
 
             syncParticles3D() {
@@ -3302,10 +3577,43 @@
                 const py3 = this.to3DY(p.y + p.height);
                 this.playerMesh.position.set(px3, py3, 0);
 
-                const targetRotY = p.facing === 1 ? 0 : Math.PI;
-                this.playerMesh.rotation.y += (targetRotY - this.playerMesh.rotation.y) * 0.25;
-                this.playerMesh.rotation.z = -p.flipAngle;
+                // Heroic 3/4 camera-facing orientation — ALWAYS upright & readable before landing!
+                const targetRotY = p.facing * 0.42;
+                this.playerMesh.rotation.y += (targetRotY - this.playerMesh.rotation.y) * 0.22;
+                const subtleBankZ = p.isGrounded ? 0 : Math.max(-0.10, Math.min(0.10, -p.vx * 0.00022));
+                this.playerMesh.rotation.z += (subtleBankZ - this.playerMesh.rotation.z) * 0.25;
+                this.playerMesh.rotation.x = 0;
                 this.playerMesh.scale.set(2 - p.squish, p.squish, 2 - p.squish);
+
+                // Project 3D Landing Ring onto closest platform below player when airborne!
+                let landingPlat = null;
+                if (!p.isGrounded) {
+                    const pCenterX = p.x + p.width / 2;
+                    const narrowScale = eng.disruptions.narrowTimer > 0 ? 0.68 : 1.0;
+                    let bestDistY = Infinity;
+                    for (const plat of eng.platforms) {
+                        if (plat.broken) continue;
+                        const dy = plat.y - (p.y + p.height);
+                        if (dy >= -12 && dy < 340 && dy < bestDistY) {
+                            const effW = plat.width * narrowScale;
+                            const effX = plat.x + (plat.width - effW) / 2;
+                            if (pCenterX >= effX - 18 && pCenterX <= effX + effW + 18) {
+                                bestDistY = dy;
+                                landingPlat = { plat, dy, onTarget: (p.x + p.width * 0.82 > effX && p.x + p.width * 0.18 < effX + effW) };
+                            }
+                        }
+                    }
+                }
+                if (landingPlat) {
+                    this.landingRing.visible = true;
+                    const ringY = this.to3DY(landingPlat.plat.y) + 0.04;
+                    this.landingRing.position.set(px3, ringY, 0.15);
+                    const ringScale = Math.max(0.55, 1.05 - (landingPlat.dy / 450));
+                    this.landingRing.scale.set(ringScale, ringScale, 1);
+                    this.landingRing.material.color.set(landingPlat.onTarget ? "#4ade80" : "#facc15");
+                } else {
+                    this.landingRing.visible = false;
+                }
 
                 // Shield Sphere Sync
                 this.shieldSphere.visible = !!eng.buffs.shield;
@@ -3316,11 +3624,28 @@
 
                 const ud = this.playerMesh.userData;
                 if (ud) {
-                    const walkCycle = Math.sin(Date.now() * 0.018) * (Math.abs(p.vx) > 20 ? 0.65 : 0.08);
-                    ud.leftLeg.rotation.z = walkCycle;
-                    ud.rightLeg.rotation.z = -walkCycle;
-                    ud.leftArm.rotation.z = -walkCycle * 0.8;
-                    ud.rightArm.rotation.z = walkCycle * 0.8;
+                    if (!p.isGrounded) {
+                        // Crisp upright jump & landing pose: arms up on rise, legs straight ready to land on descent!
+                        const isRising = p.vy < -80;
+                        ud.leftLeg.position.y = isRising ? 0.30 : 0.22;
+                        ud.rightLeg.position.y = isRising ? 0.27 : 0.22;
+                        ud.leftLeg.rotation.x = isRising ? -0.25 : 0;
+                        ud.rightLeg.rotation.x = isRising ? 0.18 : 0;
+                        ud.leftLeg.rotation.z = 0;
+                        ud.rightLeg.rotation.z = 0;
+                        ud.leftArm.rotation.z = isRising ? -0.55 : -0.22;
+                        ud.rightArm.rotation.z = isRising ? 0.55 : 0.22;
+                    } else {
+                        ud.leftLeg.position.y = 0.24;
+                        ud.rightLeg.position.y = 0.24;
+                        const walkCycle = Math.sin(Date.now() * 0.018) * (Math.abs(p.vx) > 20 ? 0.65 : 0.06);
+                        ud.leftLeg.rotation.x = walkCycle;
+                        ud.rightLeg.rotation.x = -walkCycle;
+                        ud.leftLeg.rotation.z = 0;
+                        ud.rightLeg.rotation.z = 0;
+                        ud.leftArm.rotation.z = -Math.abs(walkCycle) * 0.35;
+                        ud.rightArm.rotation.z = Math.abs(walkCycle) * 0.35;
+                    }
                     if (ud.auraRing) {
                         ud.auraRing.rotation.y += 0.05;
                         ud.auraRing.rotation.x += 0.03;
@@ -3329,14 +3654,16 @@
 
                 // PvP Opponent 3D
                 if (eng.isPvP && eng.opponent.active && eng.opponent.alive) {
-                    if (!this.oppMesh) {
+                    if (!this.oppMesh || this.oppHeroId !== eng.opponent.heroId) {
+                        if (this.oppMesh) this.scene.remove(this.oppMesh);
                         const oppHero = HERO_ROSTER.find(h => h.id === eng.opponent.heroId) || HERO_ROSTER[1];
                         this.oppMesh = ProceduralHero3DBuilder.build(oppHero);
+                        this.oppHeroId = oppHero.id;
                         this.oppMesh.traverse(child => {
                             if (child.isMesh && child.material) {
                                 child.material = child.material.clone();
                                 child.material.transparent = true;
-                                child.material.opacity = 0.48;
+                                child.material.opacity = 0.50;
                             }
                         });
                         this.scene.add(this.oppMesh);
@@ -3415,10 +3742,12 @@
             inspectorAutoRotate: true,
             wheelSpinning: false,
             wheelAngle: 0,
+            forceTouchState: "auto",
 
             init() {
                 this.applyModeVisuals();
                 this.applyHandSwapVisuals();
+                this.syncTouchControlsVisibility();
                 this.refreshMenuHeroCard();
                 this.updateHUD();
                 this.refreshAuthUI();
@@ -3428,6 +3757,67 @@
                 this.bindEvents();
                 this.setupLivePvPListeners();
                 this.refreshNotifDots();
+                this.checkUrlRoomInvite();
+            },
+
+            checkUrlRoomInvite() {
+                try {
+                    const params = new URLSearchParams(window.location.search);
+                    const inviteCode = params.get("room");
+                    if (inviteCode && inviteCode.trim().length === 4) {
+                        const clean = inviteCode.trim().toUpperCase();
+                        document.getElementById("join-room-input").value = clean;
+                        document.getElementById("pvp-modal").classList.remove("hidden");
+                    }
+                } catch (e) {}
+            },
+
+            syncTouchControlsVisibility() {
+                const tc = document.getElementById("touch-controls");
+                if (!tc) return;
+                const inActiveRun = (game.state === "PLAYING" || game.state === "COUNTDOWN");
+                if (this.forceTouchState === "on") {
+                    tc.classList.remove("hidden", "md:hidden");
+                } else if (this.forceTouchState === "off" || !inActiveRun) {
+                    // Hide bottom touch bar in Menus/Modals so mobile gets 100% full screen height!
+                    tc.classList.add("hidden");
+                } else {
+                    tc.classList.remove("hidden");
+                    tc.classList.add("md:hidden");
+                }
+                if (renderer3D) {
+                    requestAnimationFrame(() => renderer3D.resizeToContainer());
+                }
+            },
+
+            syncAllCurrencyDisplays(animate = false) {
+                const st = SaveManager.state;
+                const activeRunCoins = (game.state === "PLAYING" || game.state === "PAUSED" || game.state === "COUNTDOWN") ? game.runCoins : 0;
+                const totalVisibleCoins = st.coins + activeRunCoins;
+
+                const setTxt = (id, val) => {
+                    const el = document.getElementById(id);
+                    if (!el) return;
+                    el.textContent = val;
+                    if (animate) {
+                        el.classList.remove("currency-pop");
+                        void el.offsetWidth;
+                        el.classList.add("currency-pop");
+                    }
+                };
+
+                setTxt("coin-display", totalVisibleCoins);
+                setTxt("gem-display", st.gems);
+                setTxt("menu-bank-coins", `${st.coins} 🪙`);
+                setTxt("menu-bank-gems", `${st.gems} 💎`);
+                setTxt("shop-coins-display", `${st.coins} 🪙`);
+                setTxt("upg-coins-display", `${st.coins} 🪙`);
+                setTxt("daily-coins-display", `${st.coins} 🪙`);
+                setTxt("daily-gems-display", `${st.gems} 💎`);
+                setTxt("missions-coins-display", `${st.coins} 🪙`);
+                setTxt("missions-gems-display", `${st.gems} 💎`);
+                setTxt("vip-coins-balance", `${st.coins} 🪙`);
+                setTxt("vip-gems-balance", `${st.gems} 💎`);
             },
 
             refreshNotifDots() {
@@ -3531,30 +3921,25 @@
                 const dot = document.getElementById("menu-hero-color-dot");
                 dot.style.backgroundColor = hero.style.primary;
                 dot.style.borderColor = hero.style.accent;
-                document.getElementById("menu-bank-coins").textContent = `${st.coins} 🪙`;
-                document.getElementById("menu-bank-gems").textContent = `${st.gems} 💎`;
 
                 // Update Headstart Cost Label
                 const hsLbl = document.getElementById("headstart-cost-lbl");
                 if (hsLbl) {
                     hsLbl.textContent = st.headstarts > 0 ? `חינם (${st.headstarts} במלאי)` : "80 🪙";
                 }
+                this.syncAllCurrencyDisplays(false);
                 this.refreshAuthUI();
                 this.refreshNotifDots();
             },
 
             updateHUD() {
-                const st = SaveManager.state;
                 const floorEl = document.getElementById("floor-display");
                 const scoreEl = document.getElementById("score-display");
-                const coinEl = document.getElementById("coin-display");
-                const gemEl = document.getElementById("gem-display");
                 const biomeEl = document.getElementById("hud-biome-name");
                 if (floorEl) floorEl.textContent = game.maxFloor;
                 if (scoreEl) scoreEl.textContent = game.score;
-                if (coinEl) coinEl.textContent = st.coins + game.runCoins;
-                if (gemEl) gemEl.textContent = st.gems;
                 if (biomeEl) biomeEl.textContent = game.getCurrentBiome().name;
+                this.syncAllCurrencyDisplays(false);
 
                 if (game.isPvP) {
                     document.getElementById("pvp-hud").classList.remove("hidden");
@@ -3672,6 +4057,7 @@
 
                 if (options.isPvP) {
                     game.state = "COUNTDOWN";
+                    this.syncTouchControlsVisibility();
                     const cdOverlay = document.getElementById("countdown-overlay");
                     const cdText = document.getElementById("countdown-text");
                     cdOverlay.classList.remove("hidden");
@@ -3689,16 +4075,19 @@
                             clearInterval(iv);
                             cdOverlay.classList.add("hidden");
                             game.state = "PLAYING";
+                            this.syncTouchControlsVisibility();
                         }
                     }, 700);
                 } else {
                     game.state = "PLAYING";
+                    this.syncTouchControlsVisibility();
                 }
             },
 
             showGameOverScreen(pvpWon, coinsEarned) {
                 document.getElementById("hud-pause-btn").classList.add("hidden");
                 document.getElementById("hud-pause-btn").classList.remove("flex");
+                this.syncTouchControlsVisibility();
                 this.refreshMenuHeroCard();
                 this.updateHUD();
                 this.updateComboHUD(0, 0);
@@ -3737,7 +4126,9 @@
 
                 document.getElementById("menu-title").textContent = "GAME OVER";
                 document.getElementById("start-btn").textContent = "▶ שחק שוב (Space)";
-                document.getElementById("menu-overlay").classList.remove("hidden");
+                const menuOverlay = document.getElementById("menu-overlay");
+                menuOverlay.classList.remove("hidden");
+                menuOverlay.scrollTop = 0;
             },
 
             // --- SHOP & 3D/2D INTERACTIVE INSPECTOR ---
@@ -3747,9 +4138,9 @@
                 try {
                     this.inspectorScene = new THREE.Scene();
                     this.inspectorScene.background = new THREE.Color("#090d16");
-                    this.inspectorCamera = new THREE.PerspectiveCamera(42, 1.6, 0.1, 30);
-                    this.inspectorCamera.position.set(2.3, 1.55, 2.7);
-                    this.inspectorCamera.lookAt(0, 0.9, 0);
+                    this.inspectorCamera = new THREE.PerspectiveCamera(42, 1.5, 0.1, 30);
+                    this.inspectorCamera.position.set(0.55, 1.48, 3.05);
+                    this.inspectorCamera.lookAt(0, 0.92, 0);
 
                     const light1 = new THREE.HemisphereLight("#ffffff", "#1e293b", 1.15);
                     const light2 = new THREE.DirectionalLight("#ffffff", 1.25);
@@ -4174,6 +4565,7 @@
                     }
                 }
                 SaveManager.save();
+                this.syncAllCurrencyDisplays(true);
             },
 
             // --- MISSIONS & SEASON BATTLE PASS ---
@@ -4239,12 +4631,15 @@
                                 SaveManager.save();
                                 SoundEngine.fanfare();
                                 this.refreshMenuHeroCard();
+                                this.syncAllCurrencyDisplays(true);
+                                this.showPopup(`🎉 נאסף! +${m.reward} 🪙  +${m.gemReward} 💎`, "#4ade80");
                                 this.openMissions("quests");
                             };
                         }
                         questsEl.appendChild(row);
                     }
                 }
+                this.syncAllCurrencyDisplays(false);
                 document.getElementById("missions-modal").classList.remove("hidden");
             },
 
@@ -4330,7 +4725,7 @@
             // --- VIP & GEM STORE ---
             openVipStore() {
                 const st = SaveManager.state;
-                document.getElementById("vip-gems-balance").textContent = `${st.gems} 💎`;
+                this.syncAllCurrencyDisplays(false);
                 document.getElementById("starter-pack-card").classList.toggle("hidden", !!st.vip.starterBought);
                 document.getElementById("vip-modal").classList.remove("hidden");
             },
@@ -4351,13 +4746,21 @@
 
             setupLivePvPListeners() {
                 LivePvPBus.init(msg => {
-                    if (msg.type === "join_request" && !document.getElementById("pvp-modal").classList.contains("hidden")) {
+                    if (msg.type === "join_request" && !document.getElementById("pvp-modal").classList.contains("hidden") && !LivePvPBus.isLivePeer) {
                         LivePvPBus.isLivePeer = true;
                         const seed = Math.floor(Math.random() * 899999) + 100000;
                         LivePvPBus.send("match_start", { seed, hostName: SaveManager.state.user.name, hostHero: game.getHero().id });
+                        SaveManager.state.coins = Math.max(0, SaveManager.state.coins - 50);
+                        SaveManager.save();
+                        this.syncAllCurrencyDisplays(true);
+                        this.showPopup(`⚔️ ${msg.guestName} התחבר! הקרב מתחיל!`, "#4ade80");
                         this.startRun({ isPvP: true, seed, oppName: msg.guestName, oppHeroId: msg.guestHero, isHumanPeer: true });
-                    } else if (msg.type === "match_start") {
+                    } else if (msg.type === "match_start" && !LivePvPBus.isLivePeer) {
                         LivePvPBus.isLivePeer = true;
+                        SaveManager.state.coins = Math.max(0, SaveManager.state.coins - 50);
+                        SaveManager.save();
+                        this.syncAllCurrencyDisplays(true);
+                        this.showPopup(`⚔️ התחברת אל ${msg.hostName}! הקרב מתחיל!`, "#4ade80");
                         this.startRun({ isPvP: true, seed: msg.seed, oppName: msg.hostName, oppHeroId: msg.hostHero, isHumanPeer: true });
                     } else if (msg.type === "state_sync" && game.isPvP && game.opponent.isHuman) {
                         game.opponent.x = msg.x;
@@ -4368,6 +4771,10 @@
                     } else if (msg.type === "attack" && game.state === "PLAYING" && game.isPvP) {
                         game.handleIncomingAttack();
                     } else if (msg.type === "player_died" && game.state === "PLAYING" && game.isPvP) {
+                        game.opponent.alive = false;
+                        game.triggerGameOver(true);
+                    } else if (msg.type === "peer_disconnected" && game.state === "PLAYING" && game.isPvP && game.opponent.isHuman) {
+                        this.showPopup("🏆 היריב התנתק – ניצחת בקרב!", "#4ade80");
                         game.opponent.alive = false;
                         game.triggerGameOver(true);
                     }
@@ -4428,6 +4835,7 @@
                         document.getElementById("hud-pause-btn").classList.remove("hidden");
                         document.getElementById("hud-pause-btn").classList.add("flex");
                         game.revivePlayer();
+                        this.syncTouchControlsVisibility();
                     });
                 };
 
@@ -4691,42 +5099,50 @@
                 document.getElementById("close-settings-btn").onclick = closeSettings;
                 document.getElementById("save-settings-btn").onclick = closeSettings;
 
-                let forceTouchState = "auto";
-                const touchControlsEl = document.getElementById("touch-controls");
                 const toggleTouchBtn = document.getElementById("toggle-touch-btn");
-                if (toggleTouchBtn && touchControlsEl) {
+                if (toggleTouchBtn) {
                     toggleTouchBtn.onclick = () => {
-                        if (forceTouchState === "auto") {
-                            forceTouchState = "on";
-                            touchControlsEl.classList.remove("md:hidden");
+                        if (this.forceTouchState === "auto") {
+                            this.forceTouchState = "on";
                             toggleTouchBtn.textContent = "מופעל תמיד";
-                        } else if (forceTouchState === "on") {
-                            forceTouchState = "off";
-                            touchControlsEl.classList.add("hidden");
+                        } else if (this.forceTouchState === "on") {
+                            this.forceTouchState = "off";
                             toggleTouchBtn.textContent = "מוסתר";
                         } else {
-                            forceTouchState = "auto";
-                            touchControlsEl.classList.remove("hidden");
-                            touchControlsEl.classList.add("md:hidden");
+                            this.forceTouchState = "auto";
                             toggleTouchBtn.textContent = "אוטומטי";
                         }
-                        if (renderer3D) setTimeout(() => renderer3D.resizeToContainer(), 50);
+                        this.syncTouchControlsVisibility();
                     };
                 }
 
-                // PvP Modal & Matchmaking
-                document.getElementById("btn-open-pvp").onclick = () => {
-                    LivePvPBus.roomCode = null;
-                    LivePvPBus.isLivePeer = false;
+                // PvP Modal & Matchmaking (Quick Match vs 100% Real-Friend Private Rooms!)
+                const resetRoomUI = () => {
+                    LivePvPBus.closeRoom();
                     document.getElementById("room-active-area").classList.add("hidden");
                     document.getElementById("room-create-area").classList.remove("hidden");
+                    const fb = document.getElementById("join-room-feedback");
+                    if (fb) fb.classList.add("hidden");
+                    const joinBtn = document.getElementById("btn-join-room");
+                    if (joinBtn) {
+                        joinBtn.disabled = false;
+                        joinBtn.textContent = "הצטרף לחבר";
+                    }
+                };
+
+                document.getElementById("btn-open-pvp").onclick = () => {
+                    resetRoomUI();
                     const lowCoins = SaveManager.state.coins < 50;
                     document.getElementById("btn-pvp-free-ticket").classList.toggle("hidden", !lowCoins);
                     document.getElementById("pvp-modal").classList.remove("hidden");
                 };
                 document.getElementById("close-pvp-btn").onclick = () => {
-                    LivePvPBus.roomCode = null;
+                    resetRoomUI();
                     document.getElementById("pvp-modal").classList.add("hidden");
+                };
+                document.getElementById("btn-cancel-room").onclick = () => {
+                    resetRoomUI();
+                    this.showPopup("החדר הפרטי נסגר (לא חויבת במטבעות)", "#94a3b8");
                 };
 
                 document.getElementById("btn-pvp-free-ticket").onclick = () => {
@@ -4734,6 +5150,7 @@
                         SaveManager.state.coins += 50;
                         SaveManager.save();
                         this.refreshMenuHeroCard();
+                        this.syncAllCurrencyDisplays(true);
                         document.getElementById("btn-pvp-free-ticket").classList.add("hidden");
                         this.showPopup("+50 🪙 כרטיס כניסה התקבל!", "#facc15");
                     });
@@ -4747,6 +5164,7 @@
                     SaveManager.state.coins -= 50;
                     SaveManager.save();
                     this.refreshMenuHeroCard();
+                    this.syncAllCurrencyDisplays(true);
                     this.startRun({ isPvP: true, seed, oppName, isHumanPeer });
                 };
 
@@ -4755,65 +5173,92 @@
                         this.showPopup("נדרשים 50 מטבעות לכניסה!", "#f43f5e");
                         return;
                     }
+                    resetRoomUI();
                     const btn = document.getElementById("btn-quick-match");
                     btn.textContent = "🔍 מחפש יריב אונליין...";
                     setTimeout(() => {
-                        btn.textContent = "⚡ קרב מהיר אונליין (חיפוש יריב)";
+                        btn.textContent = "⚡ קרב מהיר אונליין (חיפוש יריב אוטומטי)";
                         launchPvPBattle(Math.floor(Math.random() * 999999), "ShadowRival_IL", false);
                     }, 1200);
                 };
 
+                // PRIVATE ROOM HOST: Waits ONLY for a real human friend — NEVER spawns a bot!
                 document.getElementById("btn-create-room").onclick = () => {
                     if (SaveManager.state.coins < 50) {
-                        this.showPopup("נדרשים 50 מטבעות ליצירת חדר!", "#f43f5e");
+                        this.showPopup("נדרשים 50 מטבעות כדי לפתוח חדר קרב!", "#f43f5e");
                         return;
                     }
-                    const code = Math.random().toString(36).substring(2, 6).toUpperCase();
-                    LivePvPBus.roomCode = code;
-                    LivePvPBus.isLivePeer = false;
+                    const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+                    let code = "";
+                    for (let i = 0; i < 4; i++) code += chars[Math.floor(Math.random() * chars.length)];
 
                     document.getElementById("room-code-display").textContent = code;
                     document.getElementById("room-create-area").classList.add("hidden");
                     document.getElementById("room-active-area").classList.remove("hidden");
+                    const statusEl = document.getElementById("room-status-text");
+                    statusEl.textContent = "🔄 פותח ערוץ חדר פרטי...";
+
+                    LivePvPBus.hostRoom(code, (status) => {
+                        if (status === "ready") {
+                            statusEl.textContent = "⏳ החדר פתוח! ממתין לחבר שיזין את הקוד (ללא בוטים)...";
+                        } else if (status === "local_only") {
+                            statusEl.textContent = "⏳ ממתין לחבר בלשונית מקבילה עם הקוד (ללא בוטים)...";
+                        } else {
+                            statusEl.textContent = "⏳ ממתין לחבר שיצטרף עם הקוד...";
+                        }
+                    });
 
                     document.getElementById("btn-copy-code").onclick = () => {
                         navigator.clipboard?.writeText(code);
-                        this.showPopup("הקוד הועתק!", "#38bdf8");
+                        this.showPopup("📋 הקוד הועתק! שלח לחבר", "#38bdf8");
                     };
                     document.getElementById("btn-whatsapp-share").onclick = () => {
-                        const msg = encodeURIComponent(`בוא לקרב 1v1 נגדי ב-Hero Tower Climb! קוד החדר שלי: ${code}`);
+                        let baseUrl = "";
+                        try {
+                            if (window.location.protocol.startsWith("http")) {
+                                const u = new URL(window.location.href);
+                                u.searchParams.set("room", code);
+                                baseUrl = "\nקישור ישיר לחדר: " + u.toString();
+                            }
+                        } catch (e) {}
+                        const msg = encodeURIComponent(`בוא לקרב 1v1 נגדי ב-Hero Tower Climb! ⚔️🦸\nקוד החדר הפרטי שלי: ${code}${baseUrl}`);
                         window.open(`https://wa.me/?text=${msg}`, "_blank");
                     };
-
-                    setTimeout(() => {
-                        if (!document.getElementById("pvp-modal").classList.contains("hidden") && !LivePvPBus.isLivePeer && LivePvPBus.roomCode === code) {
-                            launchPvPBattle(parseInt(code, 36), "Rival_" + code, false);
-                        }
-                    }, 5200);
                 };
 
+                // PRIVATE ROOM JOIN: Connects ONLY to an active friend's room — NEVER spawns a bot!
                 document.getElementById("btn-join-room").onclick = () => {
                     const code = document.getElementById("join-room-input").value.trim().toUpperCase();
+                    const fb = document.getElementById("join-room-feedback");
+                    fb.classList.add("hidden");
+
                     if (code.length < 4) {
-                        this.showPopup("הזן קוד חדר בן 4 תווים", "#f43f5e");
+                        fb.textContent = "⚠️ אנא הזן קוד חדר בן 4 תווים.";
+                        fb.classList.remove("hidden");
                         return;
                     }
                     if (SaveManager.state.coins < 50) {
                         this.showPopup("נדרשים 50 מטבעות להצטרפות!", "#f43f5e");
                         return;
                     }
-                    LivePvPBus.roomCode = code;
-                    LivePvPBus.send("join_request", { guestName: SaveManager.state.user.name, guestHero: game.getHero().id });
 
-                    // Fallback to deterministic seed match if host is on another device without relay server
-                    setTimeout(() => {
-                        if (!document.getElementById("pvp-modal").classList.contains("hidden") && !LivePvPBus.isLivePeer) {
-                            launchPvPBattle(parseInt(code, 36), "Host_" + code, false);
-                        } else if (LivePvPBus.isLivePeer) {
-                            SaveManager.state.coins = Math.max(0, SaveManager.state.coins - 50);
-                            SaveManager.save();
+                    const joinBtn = document.getElementById("btn-join-room");
+                    joinBtn.disabled = true;
+                    joinBtn.textContent = "מתחבר...";
+
+                    LivePvPBus.joinRoom(
+                        code,
+                        { guestName: SaveManager.state.user.name, guestHero: game.getHero().id },
+                        (ok) => {
+                            joinBtn.disabled = false;
+                            joinBtn.textContent = "הצטרף לחבר";
+                            if (!ok && !LivePvPBus.isLivePeer) {
+                                fb.textContent = `❌ לא נמצא חדר פעיל עם הקוד ${code}. ודא שהחבר פתח חדר וממתין!`;
+                                fb.classList.remove("hidden");
+                                SoundEngine.disruption();
+                            }
                         }
-                    }, 900);
+                    );
                 };
 
                 // Keyboard Controls
