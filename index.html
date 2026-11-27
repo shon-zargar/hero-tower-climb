@@ -1056,6 +1056,7 @@
         };
 
         const HERO_ROSTER = RAW_HERO_SPECS.map(spec => {
+            const isMythic = spec.price >= 3000;
             const stats = { speed: 1.0, jump: 1.0, gravity: 1.0, coinMultiplier: 1.0, platformWidth: 1.0 };
             if (spec.perk === "speed_boost") stats.speed = (spec.id === "blue_hedgehog" ? 1.24 : 1.22);
             if (spec.perk === "super_jump") stats.jump = 1.16;
@@ -1063,14 +1064,24 @@
             if (spec.perk === "double_coins") stats.coinMultiplier = 2.0;
             if (spec.perk === "wide_platforms") stats.platformWidth = (spec.id === "bald_hero" ? 1.20 : 1.18);
 
+            // Mythic Heroes ($2.00 Premium Tier): Stronger baseline stats + passive shield & coin boost!
+            if (isMythic) {
+                stats.speed = Math.max(stats.speed, 1.14);
+                stats.jump = Math.max(stats.jump, 1.10);
+                stats.coinMultiplier = spec.perk === "double_coins" ? 2.5 : Math.max(stats.coinMultiplier, 1.5);
+            }
+
             let rarity = RARITY_TIERS.common;
-            if (spec.price >= 3000) rarity = RARITY_TIERS.mythic;
+            if (isMythic) rarity = RARITY_TIERS.mythic;
             else if (spec.price >= 2000) rarity = RARITY_TIERS.legendary;
             else if (spec.price >= 1200) rarity = RARITY_TIERS.epic;
             else if (spec.price >= 650) rarity = RARITY_TIERS.rare;
 
             return {
                 ...spec,
+                isMythic,
+                usdPrice: isMythic ? "$2.00" : null,
+                perkText: isMythic ? `${spec.perkText} + כוח מיתי (מהירות/קפיצה/זהב + מגן!)` : spec.perkText,
                 rarity,
                 stats,
                 perks2D: [{ type: spec.perk, text: spec.perkText }],
@@ -1503,7 +1514,12 @@
                     gems_300: { title: "300 יהלומים", price: "₪19.90" },
                     no_ads: { title: "הסרת פרסומות מעבר + 50 יהלומים", price: "₪11.90" }
                 };
-                const item = catalog[sku];
+                let item = catalog[sku];
+                if (!item && sku && sku.startsWith("mythic_")) {
+                    const heroId = sku.replace("mythic_", "");
+                    const h = HERO_ROSTER.find(x => x.id === heroId);
+                    if (h) item = { title: `גיבור מיתי: ${h.name} 👑`, price: "$2.00 (₪7.50)" };
+                }
                 if (!item) return;
 
                 const modal = document.createElement("div");
@@ -1806,7 +1822,7 @@
                 const hero = this.getHero();
                 this.buffs = {
                     jetpack: options.headstart ? 3.4 : 0,
-                    shield: hero.perk === "shield_1v1" || !!options.headstart,
+                    shield: hero.perk === "shield_1v1" || !!hero.isMythic || !!options.headstart,
                     magnet: 0,
                     freeze: 0,
                     star: 0
@@ -1979,7 +1995,7 @@
                     p.jumpsUsed = canGroundJump ? 1 : p.jumpsUsed + 1;
                     p.squish = 1.36;
 
-                    if (momentumFactor > 0.72 || isAirJump) {
+                    if (momentumFactor > 0.45 || isAirJump || Math.abs(p.vx) > 150) {
                         p.isSuperJumping = true;
                         p.flipAngle = 0;
                     }
@@ -2690,6 +2706,9 @@
 
             drawVectorHero(ctx, hero, w, h) {
                 const s = hero.style;
+                const id = hero.id;
+                const isDB = hero.cat === "warriors" || id === "son_koku" || id === "prince_vex";
+
                 if (s.prop === "aura") {
                     ctx.save();
                     ctx.strokeStyle = s.accent;
@@ -2703,9 +2722,10 @@
                 if (s.prop === "cape") {
                     ctx.fillStyle = s.secondary;
                     ctx.beginPath();
-                    ctx.moveTo(-w * 0.28, -h * 0.68);
-                    ctx.lineTo(-w * 0.64, -2);
-                    ctx.lineTo(w * 0.30, -4);
+                    ctx.moveTo(-w * 0.28, -h * 0.70);
+                    ctx.lineTo(-w * 0.68, 0);
+                    ctx.lineTo(-w * 0.36, -4);
+                    ctx.lineTo(w * 0.28, -2);
                     ctx.closePath();
                     ctx.fill();
                 }
@@ -2728,10 +2748,10 @@
                 }
 
                 const bw = s.body === "heavy" ? w * 0.92 : (s.body === "slim" ? w * 0.64 : w * 0.76);
-                // Legs
-                ctx.fillStyle = s.secondary;
-                ctx.fillRect(-bw * 0.34, -10, 7, 10);
-                ctx.fillRect(bw * 0.14, -10, 7, 10);
+                // Legs / Boots
+                ctx.fillStyle = (id === "son_koku" || id === "azure_god") ? "#1d4ed8" : s.secondary;
+                ctx.fillRect(-bw * 0.34, -11, 7, 11);
+                ctx.fillRect(bw * 0.14, -11, 7, 11);
 
                 // Body
                 ctx.fillStyle = s.primary;
@@ -2743,69 +2763,130 @@
                     ctx.beginPath();
                     ctx.roundRect(-bw / 2, -h * 0.68, bw, h * 0.52, 7);
                     ctx.fill();
-                    ctx.fillStyle = s.secondary;
-                    ctx.fillRect(-bw / 2, -h * 0.36, bw, 5);
+                    if (id === "prince_vex") {
+                        ctx.fillStyle = "#f8fafc";
+                        ctx.fillRect(-bw / 2, -h * 0.68, bw, h * 0.28);
+                        ctx.fillStyle = "#facc15";
+                        ctx.fillRect(-bw / 2, -h * 0.68, bw, 4);
+                    } else {
+                        ctx.fillStyle = s.secondary;
+                        ctx.fillRect(-bw / 2, -h * 0.36, bw, 5);
+                    }
+                    // Iconic Chest Emblems
+                    if (id === "mecha_titan") {
+                        ctx.fillStyle = "#38bdf8";
+                        ctx.beginPath(); ctx.arc(2, -h * 0.52, 5, 0, Math.PI * 2); ctx.fill();
+                    } else if (id === "bolt_runner" || id === "lightning_kid") {
+                        ctx.fillStyle = "#facc15";
+                        ctx.beginPath(); ctx.moveTo(4, -h * 0.62); ctx.lineTo(-2, -h * 0.52); ctx.lineTo(3, -h * 0.52); ctx.lineTo(-1, -h * 0.40); ctx.fill();
+                    } else if (id === "star_shield") {
+                        ctx.fillStyle = "#ffffff";
+                        ctx.beginPath(); ctx.arc(2, -h * 0.52, 4.5, 0, Math.PI * 2); ctx.fill();
+                    } else if (id === "night_owl") {
+                        ctx.fillStyle = "#facc15";
+                        ctx.beginPath(); ctx.ellipse(2, -h * 0.52, 7, 3.5, 0, 0, Math.PI * 2); ctx.fill();
+                    } else if (id === "emerald_ring") {
+                        ctx.strokeStyle = "#86efac"; ctx.lineWidth = 2;
+                        ctx.beginPath(); ctx.arc(2, -h * 0.52, 4.5, 0, Math.PI * 2); ctx.stroke();
+                    } else if (isDB) {
+                        ctx.fillStyle = "#f8fafc";
+                        ctx.beginPath(); ctx.arc(-4, -h * 0.54, 4, 0, Math.PI * 2); ctx.fill();
+                    }
                 }
 
                 // Head
                 if (s.body !== "round") {
-                    ctx.fillStyle = s.head === "skull" ? "#f8fafc" : (s.head === "pumpkin" ? "#f97316" : s.primary);
+                    const skinTone = (id === "son_koku" || id === "prince_vex" || id === "azure_god" || id === "rose_warrior" || id === "silver_instinct" || id === "fusion_hero" || id === "star_shield" || id === "thunder_lord" || id === "amazon_queen" || id === "ocean_king" || id === "super_plumber" || id === "bolt_runner" || id === "lightning_kid")
+                        ? "#fed7aa"
+                        : (s.head === "skull" || s.head === "clown" || id === "chaos_jester" || id === "harlequin" ? "#f8fafc" : (s.head === "pumpkin" ? "#f97316" : s.primary));
+                    ctx.fillStyle = (s.head === "mask" || s.head === "cowl" || s.head === "helmet" || s.head === "visor") ? s.primary : skinTone;
                     ctx.beginPath();
                     ctx.arc(0, -h * 0.84, w * 0.28, 0, Math.PI * 2);
                     ctx.fill();
+                    if (s.head === "cowl" || id === "star_shield") {
+                        ctx.fillStyle = "#fed7aa";
+                        ctx.fillRect(0, -h * 0.79, 10, 5);
+                    }
                 }
-                // Glowing Visor / Eyes
-                ctx.fillStyle = s.accent;
-                ctx.fillRect(2, -h * 0.88, 9, 4);
 
-                // Headgear
-                if (s.head.startsWith("spiky") || s.head === "horns" || s.head === "ears") {
+                // Iconic Eyes / Lenses
+                if (id === "web_striker") {
+                    ctx.fillStyle = "#ffffff";
+                    ctx.beginPath(); ctx.moveTo(1, -h * 0.87); ctx.lineTo(11, -h * 0.91); ctx.lineTo(8, -h * 0.82); ctx.closePath(); ctx.fill();
+                } else if (id === "red_merc") {
+                    ctx.fillStyle = "#09090b";
+                    ctx.fillRect(2, -h * 0.89, 8, 6);
+                    ctx.fillStyle = "#ffffff";
+                    ctx.fillRect(5, -h * 0.87, 4, 2);
+                } else {
+                    ctx.fillStyle = s.accent;
+                    ctx.fillRect(2, -h * 0.88, 9, 4);
+                }
+
+                // Iconic Hair / Headgear
+                const hairColors = {
+                    spiky_black: "#0f172a", spiky_gold: "#facc15", spiky_blue: "#38bdf8",
+                    spiky_pink: "#f472b6", spiky_silver: "#e2e8f0", spiky_green: "#84cc16",
+                    spiky_purple: "#a855f7", spiky_orange: "#f97316"
+                };
+                if (s.head.startsWith("spiky")) {
+                    ctx.fillStyle = hairColors[s.head] || s.accent;
                     ctx.beginPath();
-                    ctx.moveTo(-12, -h * 0.95);
-                    ctx.lineTo(-6, -h * 1.22);
-                    ctx.lineTo(0, -h * 1.0);
-                    ctx.lineTo(8, -h * 1.25);
-                    ctx.lineTo(13, -h * 0.95);
+                    ctx.moveTo(-14, -h * 0.92);
+                    ctx.lineTo(-10, -h * 1.24);
+                    ctx.lineTo(-3, -h * 1.04);
+                    ctx.lineTo(3, -h * 1.29);
+                    ctx.lineTo(8, -h * 1.02);
+                    ctx.lineTo(14, -h * 1.18);
+                    ctx.lineTo(12, -h * 0.92);
                     ctx.closePath();
                     ctx.fill();
+                } else if (s.head === "cowl" || s.head === "horns" || s.head === "ears") {
+                    ctx.fillStyle = (s.head === "cowl") ? s.primary : s.accent;
+                    ctx.beginPath();
+                    ctx.moveTo(-11, -h * 0.95); ctx.lineTo(-6, -h * 1.22); ctx.lineTo(-1, -h * 0.98);
+                    ctx.moveTo(2, -h * 0.98); ctx.lineTo(8, -h * 1.22); ctx.lineTo(12, -h * 0.95);
+                    ctx.fill();
+                } else if (s.head === "turban") {
+                    ctx.fillStyle = "#f8fafc";
+                    ctx.beginPath(); ctx.arc(0, -h * 0.96, 13, 0, Math.PI * 2); ctx.fill();
                 } else if (s.head === "crown" || s.head === "helmet" || s.head === "cap" || s.head === "strawhat") {
+                    ctx.fillStyle = (id === "thunder_lord") ? "#e2e8f0" : s.accent;
                     ctx.fillRect(-14, -h * 1.05, 28, 6);
                 } else if (s.head === "wizardhat" || s.head === "elfhat") {
                     ctx.fillStyle = s.secondary;
-                    ctx.beginPath();
-                    ctx.moveTo(-12, -h * 0.98);
-                    ctx.lineTo(0, -h * 1.32);
-                    ctx.lineTo(12, -h * 0.98);
-                    ctx.fill();
+                    ctx.beginPath(); ctx.moveTo(-12, -h * 0.98); ctx.lineTo(0, -h * 1.32); ctx.lineTo(12, -h * 0.98); ctx.fill();
+                } else if (s.head === "hair_dark" || s.head === "hair_gold") {
+                    ctx.fillStyle = s.head === "hair_gold" ? "#facc15" : "#1e293b";
+                    ctx.beginPath(); ctx.arc(0, -h * 0.95, 11, Math.PI, 0); ctx.fill();
                 }
 
                 // Handheld Props
                 if (s.prop === "sword" || s.prop.startsWith("lightsaber") || s.prop === "staff" || s.prop === "trident" || s.prop === "scythe") {
                     ctx.strokeStyle = s.prop === "lightsaber_red" ? "#ef4444" : (s.prop === "lightsaber_blue" ? "#38bdf8" : s.accent);
                     ctx.lineWidth = 3.5;
-                    ctx.beginPath();
-                    ctx.moveTo(bw * 0.45, -h * 0.42);
-                    ctx.lineTo(bw * 0.72, -h * 0.98);
-                    ctx.stroke();
+                    ctx.beginPath(); ctx.moveTo(bw * 0.45, -h * 0.42); ctx.lineTo(bw * 0.72, -h * 0.98); ctx.stroke();
+                    if (s.prop === "trident") {
+                        ctx.beginPath(); ctx.moveTo(bw * 0.62, -h * 1.05); ctx.lineTo(bw * 0.82, -h * 0.92); ctx.stroke();
+                    }
                 } else if (s.prop === "shield") {
-                    ctx.fillStyle = s.accent;
-                    ctx.beginPath();
-                    ctx.arc(bw * 0.45, -h * 0.42, 9, 0, Math.PI * 2);
-                    ctx.fill();
+                    ctx.fillStyle = id === "star_shield" ? "#dc2626" : s.accent;
+                    ctx.beginPath(); ctx.arc(bw * 0.45, -h * 0.42, 10, 0, Math.PI * 2); ctx.fill();
+                    if (id === "star_shield") {
+                        ctx.fillStyle = "#ffffff"; ctx.beginPath(); ctx.arc(bw * 0.45, -h * 0.42, 6, 0, Math.PI * 2); ctx.fill();
+                        ctx.fillStyle = "#1d4ed8"; ctx.beginPath(); ctx.arc(bw * 0.45, -h * 0.42, 3, 0, Math.PI * 2); ctx.fill();
+                    }
+                } else if (s.prop === "claws") {
+                    ctx.strokeStyle = s.accent; ctx.lineWidth = 2;
+                    for (let c = -1; c <= 1; c++) {
+                        ctx.beginPath(); ctx.moveTo(bw * 0.45, -h * 0.44 + c * 3); ctx.lineTo(bw * 0.78, -h * 0.44 + c * 3); ctx.stroke();
+                    }
                 } else if (s.prop === "hammer" || s.prop === "axe" || s.prop === "pickaxe") {
-                    ctx.fillStyle = s.accent;
-                    ctx.fillRect(bw * 0.45, -h * 0.85, 11, 8);
-                    ctx.strokeStyle = s.secondary;
-                    ctx.lineWidth = 2.5;
-                    ctx.beginPath();
-                    ctx.moveTo(bw * 0.52, -h * 0.40);
-                    ctx.lineTo(bw * 0.52, -h * 0.85);
-                    ctx.stroke();
+                    ctx.fillStyle = s.accent; ctx.fillRect(bw * 0.45, -h * 0.85, 11, 8);
+                    ctx.strokeStyle = s.secondary; ctx.lineWidth = 2.5;
+                    ctx.beginPath(); ctx.moveTo(bw * 0.52, -h * 0.40); ctx.lineTo(bw * 0.52, -h * 0.85); ctx.stroke();
                 } else if (s.prop === "balloon") {
-                    ctx.fillStyle = "#ef4444";
-                    ctx.beginPath();
-                    ctx.arc(bw * 0.55, -h * 1.15, 8, 0, Math.PI * 2);
-                    ctx.fill();
+                    ctx.fillStyle = "#ef4444"; ctx.beginPath(); ctx.arc(bw * 0.55, -h * 1.15, 8, 0, Math.PI * 2); ctx.fill();
                 }
             }
 
@@ -3046,6 +3127,7 @@
         class ProceduralHero3DBuilder {
             static build(hero) {
                 const s = hero.style;
+                const id = hero.id;
                 const group = new THREE.Group();
                 const bodyGroup = new THREE.Group();
                 group.add(bodyGroup);
@@ -3067,12 +3149,14 @@
                 const torsoH = isRound ? 0.95 : (isHeavy ? 0.92 : 0.82);
                 const torsoD = isHeavy ? 0.56 : 0.44;
 
+                const legColor = (id === "son_koku" || id === "azure_god") ? "#1d4ed8" : s.secondary;
+                const matLeg = new THREE.MeshStandardMaterial({ color: legColor, roughness: 0.5 });
                 const legGeo = new THREE.BoxGeometry(0.24, 0.48, 0.26);
-                const leftLeg = new THREE.Mesh(legGeo, matSecondary);
+                const leftLeg = new THREE.Mesh(legGeo, matLeg);
                 leftLeg.position.set(-torsoW * 0.24, 0.24, 0);
                 leftLeg.castShadow = true;
 
-                const rightLeg = new THREE.Mesh(legGeo, matSecondary);
+                const rightLeg = new THREE.Mesh(legGeo, matLeg);
                 rightLeg.position.set(torsoW * 0.24, 0.24, 0);
                 rightLeg.castShadow = true;
                 bodyGroup.add(leftLeg, rightLeg);
@@ -3087,6 +3171,35 @@
                     const belt = new THREE.Mesh(new THREE.BoxGeometry(torsoW + 0.04, 0.14, torsoD + 0.04), matSecondary);
                     belt.position.y = 0.56;
                     bodyGroup.add(belt);
+
+                    if (id === "prince_vex") {
+                        const armor = new THREE.Mesh(new THREE.BoxGeometry(torsoW + 0.05, 0.44, torsoD + 0.05), new THREE.MeshStandardMaterial({ color: "#f8fafc", roughness: 0.3 }));
+                        armor.position.y = 1.04;
+                        bodyGroup.add(armor);
+                    } else if (id === "mecha_titan") {
+                        const arc = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.08, 16), new THREE.MeshBasicMaterial({ color: "#38bdf8" }));
+                        arc.rotation.x = Math.PI / 2;
+                        arc.position.set(0, 1.02, torsoD / 2 + 0.02);
+                        bodyGroup.add(arc);
+                    } else if (id === "star_shield") {
+                        const star = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.06, 5), new THREE.MeshBasicMaterial({ color: "#ffffff" }));
+                        star.rotation.x = Math.PI / 2;
+                        star.position.set(0, 1.02, torsoD / 2 + 0.02);
+                        bodyGroup.add(star);
+                    } else if (id === "bolt_runner" || id === "lightning_kid") {
+                        const bolt = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.28, 0.06), new THREE.MeshBasicMaterial({ color: "#facc15" }));
+                        bolt.rotation.z = -0.35;
+                        bolt.position.set(0, 1.02, torsoD / 2 + 0.02);
+                        bodyGroup.add(bolt);
+                    } else if (id === "night_owl") {
+                        const crest = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.14, 0.06), new THREE.MeshBasicMaterial({ color: "#facc15" }));
+                        crest.position.set(0, 1.02, torsoD / 2 + 0.02);
+                        bodyGroup.add(crest);
+                    } else if (id === "emerald_ring") {
+                        const ring = new THREE.Mesh(new THREE.TorusGeometry(0.13, 0.035, 8, 18), new THREE.MeshBasicMaterial({ color: "#86efac" }));
+                        ring.position.set(0, 1.02, torsoD / 2 + 0.03);
+                        bodyGroup.add(ring);
+                    }
                 }
                 torso.castShadow = true;
                 bodyGroup.add(torso);
@@ -3099,42 +3212,88 @@
                 bodyGroup.add(leftArm, rightArm);
 
                 if (!isRound) {
-                    const headColor = s.head === "skull" ? "#f8fafc" : (s.head === "pumpkin" ? "#f97316" : s.primary);
+                    const skinTone = (id === "son_koku" || id === "prince_vex" || id === "azure_god" || id === "rose_warrior" || id === "silver_instinct" || id === "fusion_hero" || id === "star_shield" || id === "thunder_lord" || id === "amazon_queen" || id === "ocean_king" || id === "super_plumber" || id === "bolt_runner" || id === "lightning_kid")
+                        ? "#fed7aa"
+                        : (s.head === "skull" || s.head === "clown" || id === "chaos_jester" || id === "harlequin" ? "#f8fafc" : (s.head === "pumpkin" ? "#f97316" : s.primary));
+                    const headColor = (s.head === "mask" || s.head === "cowl" || s.head === "helmet" || s.head === "visor") ? s.primary : skinTone;
                     const headMat = new THREE.MeshStandardMaterial({ color: headColor, roughness: 0.38 });
                     const head = new THREE.Mesh(new THREE.SphereGeometry(0.32, 16, 14), headMat);
                     head.position.y = 1.52;
                     head.castShadow = true;
                     bodyGroup.add(head);
+
+                    if (s.head === "cowl" || id === "star_shield") {
+                        const jaw = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.14, 0.12), new THREE.MeshStandardMaterial({ color: "#fed7aa", roughness: 0.5 }));
+                        jaw.position.set(0, 1.38, 0.26);
+                        bodyGroup.add(jaw);
+                    }
                 }
 
-                const visor = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.11, 0.14), matAccent);
-                visor.position.set(0, isRound ? 0.96 : 1.54, isRound ? 0.52 : 0.29);
-                bodyGroup.add(visor);
+                if (id === "web_striker" || id === "red_merc") {
+                    const eyeL = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.10, 0.06), new THREE.MeshBasicMaterial({ color: "#ffffff" }));
+                    eyeL.position.set(-0.11, 1.56, 0.29);
+                    eyeL.rotation.z = 0.25;
+                    const eyeR = eyeL.clone();
+                    eyeR.position.x = 0.11;
+                    eyeR.rotation.z = -0.25;
+                    bodyGroup.add(eyeL, eyeR);
+                } else {
+                    const visor = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.11, 0.14), matAccent);
+                    visor.position.set(0, isRound ? 0.96 : 1.54, isRound ? 0.52 : 0.29);
+                    bodyGroup.add(visor);
+                }
 
                 const headTopY = isRound ? 1.42 : 1.82;
+                const hairColors = {
+                    spiky_black: "#0f172a", spiky_gold: "#facc15", spiky_blue: "#38bdf8",
+                    spiky_pink: "#f472b6", spiky_silver: "#e2e8f0", spiky_green: "#84cc16",
+                    spiky_purple: "#a855f7", spiky_orange: "#f97316"
+                };
                 if (s.head.startsWith("spiky")) {
-                    for (let i = -1; i <= 1; i++) {
-                        const spike = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.44, 6), matAccent);
-                        spike.position.set(i * 0.14, headTopY + 0.12, -0.04);
-                        spike.rotation.z = -i * 0.35;
+                    const hairMat = new THREE.MeshStandardMaterial({
+                        color: hairColors[s.head] || s.accent,
+                        emissive: (s.head === "spiky_gold" || s.head === "spiky_blue" || s.head === "spiky_pink" || s.head === "spiky_silver") ? hairColors[s.head] : "#000000",
+                        emissiveIntensity: 0.32,
+                        roughness: 0.35
+                    });
+                    for (let i = -2; i <= 2; i++) {
+                        const spike = new THREE.Mesh(new THREE.ConeGeometry(0.13, 0.46 + (i === 0 ? 0.12 : 0), 6), hairMat);
+                        spike.position.set(i * 0.11, headTopY + 0.12 - Math.abs(i) * 0.03, -0.05);
+                        spike.rotation.z = -i * 0.32;
                         bodyGroup.add(spike);
                     }
-                } else if (s.head === "horns" || s.head === "ears") {
-                    const hornL = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.36, 8), matAccent);
-                    hornL.position.set(-0.18, headTopY + 0.08, 0);
+                } else if (s.head === "cowl" || s.head === "horns" || s.head === "ears") {
+                    const earMat = (s.head === "cowl") ? matPrimary : matAccent;
+                    const hornL = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.38, 8), earMat);
+                    hornL.position.set(-0.20, headTopY + 0.08, 0);
                     const hornR = hornL.clone();
-                    hornR.position.x = 0.18;
+                    hornR.position.x = 0.20;
                     bodyGroup.add(hornL, hornR);
+                } else if (s.head === "turban") {
+                    const turb = new THREE.Mesh(new THREE.SphereGeometry(0.36, 12, 10), new THREE.MeshStandardMaterial({ color: "#f8fafc", roughness: 0.4 }));
+                    turb.position.set(0, headTopY - 0.02, 0);
+                    turb.scale.set(1.1, 0.72, 1.1);
+                    bodyGroup.add(turb);
                 } else if (s.head === "crown" || s.head === "cap" || s.head === "helmet" || s.head === "strawhat") {
                     const brimW = s.head === "strawhat" ? 0.92 : 0.68;
                     const hat = new THREE.Mesh(new THREE.CylinderGeometry(0.3, brimW / 2, 0.18, 14), matAccent);
                     hat.position.set(0, headTopY, 0);
                     bodyGroup.add(hat);
+                    if (id === "thunder_lord") {
+                        const wingL = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.20, 0.06), new THREE.MeshStandardMaterial({ color: "#f8fafc" }));
+                        wingL.position.set(-0.34, headTopY, 0); wingL.rotation.z = 0.4;
+                        const wingR = wingL.clone(); wingR.position.x = 0.34; wingR.rotation.z = -0.4;
+                        bodyGroup.add(wingL, wingR);
+                    }
                 } else if (s.head === "wizardhat" || s.head === "elfhat") {
                     const cone = new THREE.Mesh(new THREE.ConeGeometry(0.32, 0.62, 12), matSecondary);
                     cone.position.set(0, headTopY + 0.22, -0.04);
                     cone.rotation.x = -0.2;
                     bodyGroup.add(cone);
+                } else if (s.head === "hair_dark" || s.head === "hair_gold") {
+                    const hCap = new THREE.Mesh(new THREE.SphereGeometry(0.34, 12, 10), new THREE.MeshStandardMaterial({ color: s.head === "hair_gold" ? "#facc15" : "#1e293b" }));
+                    hCap.position.set(0, 1.62, -0.04);
+                    bodyGroup.add(hCap);
                 } else if (s.head === "antenna") {
                     const ant = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.06, 0.42, 8), matPrimary);
                     ant.position.set(0, headTopY + 0.14, -0.05);
@@ -3157,10 +3316,25 @@
                     wingR.rotation.y = 0.35;
                     bodyGroup.add(wingL, wingR);
                 } else if (s.prop === "shield") {
-                    const shield = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.38, 0.08, 16), matAccent);
+                    const shield = new THREE.Mesh(new THREE.CylinderGeometry(0.40, 0.40, 0.08, 16), id === "star_shield" ? new THREE.MeshStandardMaterial({ color: "#dc2626" }) : matAccent);
                     shield.rotation.x = Math.PI / 2;
                     shield.position.set(-torsoW / 2 - 0.14, 0.88, 0.22);
                     bodyGroup.add(shield);
+                    if (id === "star_shield") {
+                        const inner = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.10, 16), new THREE.MeshStandardMaterial({ color: "#ffffff" }));
+                        inner.rotation.x = Math.PI / 2;
+                        inner.position.copy(shield.position);
+                        bodyGroup.add(inner);
+                    }
+                } else if (s.prop === "claws") {
+                    for (const side of [-1, 1]) {
+                        for (let c = -1; c <= 1; c++) {
+                            const claw = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.42, 0.04), matAccent);
+                            claw.position.set(side * (torsoW / 2 + 0.18), 0.55, 0.12 + c * 0.07);
+                            claw.rotation.x = 0.35;
+                            bodyGroup.add(claw);
+                        }
+                    }
                 } else if (s.prop === "sword" || s.prop.startsWith("lightsaber")) {
                     const blade = new THREE.Mesh(new THREE.BoxGeometry(0.08, 1.15, 0.12), matAccent);
                     blade.position.set(torsoW / 2 + 0.22, 1.15, 0.2);
@@ -3670,11 +3844,15 @@
                 const py3 = this.to3DY(p.y + p.height);
                 this.playerMesh.position.set(px3, py3, 0);
 
-                // Heroic 3/4 camera-facing orientation — ALWAYS upright & readable before landing!
+                // Heroic 3/4 camera-facing orientation: spins at jump start (like 2D), ALWAYS straightens upright before landing!
                 const targetRotY = p.facing * 0.42;
                 this.playerMesh.rotation.y += (targetRotY - this.playerMesh.rotation.y) * 0.22;
-                const subtleBankZ = p.isGrounded ? 0 : Math.max(-0.10, Math.min(0.10, -p.vx * 0.00022));
-                this.playerMesh.rotation.z += (subtleBankZ - this.playerMesh.rotation.z) * 0.25;
+                if (Math.abs(p.flipAngle) > 0.01) {
+                    this.playerMesh.rotation.z = -p.flipAngle;
+                } else {
+                    const subtleBankZ = p.isGrounded ? 0 : Math.max(-0.10, Math.min(0.10, -p.vx * 0.00022));
+                    this.playerMesh.rotation.z += (subtleBankZ - this.playerMesh.rotation.z) * 0.25;
+                }
                 this.playerMesh.rotation.x = 0;
                 this.playerMesh.scale.set(2 - p.squish, p.squish, 2 - p.squish);
 
@@ -4335,8 +4513,8 @@
                         <div>
                             <div class="flex items-center justify-between mb-1">
                                 <span class="w-4 h-4 rounded-full border border-white/60" style="background:${hero.style.primary}"></span>
-                                <span class="text-[10px] font-bold ${selected ? "text-emerald-400" : (unlocked ? "text-cyan-300" : "text-amber-300")}">
-                                    ${selected ? "✓ פעיל" : (unlocked ? "פתוח" : hero.price + " 🪙")}
+                                <span class="text-[10px] font-bold ${selected ? "text-emerald-400" : (unlocked ? "text-cyan-300" : (hero.isMythic ? "text-rose-400" : "text-amber-300"))}">
+                                    ${selected ? "✓ פעיל" : (unlocked ? "פתוח" : (hero.isMythic ? "$2.00 👑" : hero.price + " 🪙"))}
                                 </span>
                             </div>
                             <div class="font-extrabold text-[11px] text-white truncate">${hero.name}</div>
@@ -4434,6 +4612,31 @@
                         SoundEngine.coin();
                     };
                     trialBtn.classList.add("hidden");
+                } else if (hero.isMythic) {
+                    btn.textContent = "👑 שחרר גיבור מיתי ($2.00 / ₪7.50)";
+                    btn.className = "w-full py-2 rounded-xl font-black text-xs cursor-pointer shadow-lg bg-gradient-to-r from-rose-500 via-fuchsia-600 to-amber-500 text-white gold-pulse";
+                    btn.onclick = () => {
+                        CommercialSDK.purchaseSKU(`mythic_${hero.id}`, () => {
+                            if (!st.unlockedHeroes.includes(hero.id)) st.unlockedHeroes.push(hero.id);
+                            st.selectedHeroId = hero.id;
+                            st.trialHeroId = null;
+                            SaveManager.save();
+                            this.refreshMenuHeroCard();
+                            this.renderShopGrid();
+                            this.updateInspector(hero.id);
+                            this.showPopup(`👑 ${hero.name} המיתי שוחרר לחשבון!`, "#facc15");
+                        });
+                    };
+                    trialBtn.classList.remove("hidden");
+                    trialBtn.onclick = () => {
+                        CommercialSDK.showRewardedAd("ניסיון גיבור מיתי חינם", () => {
+                            st.trialHeroId = hero.id;
+                            SaveManager.save();
+                            document.getElementById("shop-modal").classList.add("hidden");
+                            this.refreshMenuHeroCard();
+                            this.showPopup(`⚡ ${hero.name} זמין לסיבוב הבא!`, "#4ade80");
+                        });
+                    };
                 } else {
                     const canAfford = st.coins >= hero.price;
                     btn.textContent = `🔓 שחרר תמורת ${hero.price} 🪙`;
