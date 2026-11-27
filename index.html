@@ -2,26 +2,32 @@
 <html lang="he" dir="rtl">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="theme-color" content="#090d16">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <link rel="manifest" href="./manifest.json">
     <title>Hero Tower Climb – Ultimate 2D & 3D Commercial Edition (90 Heroes)</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800;900&family=Rubik:wght@400;600;700;800;900&display=swap" rel="stylesheet">
     <script src="https://cdn.tailwindcss.com"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-    <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Rubik:wght@400;600;700;800;900&family=Varela+Round&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js" crossorigin="anonymous" onerror="var s=document.createElement('script');s.src='https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js';document.head.appendChild(s);"></script>
     <style>
         :root {
-            --accent-color: #ff69b4;
+            --accent-color: #f472b6;
             --bg-color: #090d16;
-            --shadow-color: rgba(255, 105, 180, 0.45);
+            --shadow-color: rgba(244, 114, 182, 0.42);
         }
         * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
         body {
-            font-family: 'Rubik', 'Varela Round', sans-serif;
+            font-family: 'Rubik', sans-serif;
             background-color: var(--bg-color);
-            background-image: radial-gradient(circle at 50% 0%, rgba(236, 72, 153, 0.14), transparent 60%);
+            background-image:
+                radial-gradient(circle at 18% 15%, rgba(236, 72, 153, 0.16), transparent 48%),
+                radial-gradient(circle at 82% 80%, rgba(56, 189, 248, 0.14), transparent 50%),
+                radial-gradient(circle at 50% 45%, rgba(168, 85, 247, 0.10), transparent 62%);
             color: #ffffff;
             width: 100vw;
             height: 100dvh;
@@ -33,7 +39,7 @@
             -webkit-user-select: none;
             transition: background-color 0.8s ease;
         }
-        .arcade-font { font-family: 'Press Start 2P', monospace; }
+        .arcade-font { font-family: 'Orbitron', 'Rubik', sans-serif; letter-spacing: 0.03em; }
         .clean-font { font-family: 'Rubik', sans-serif; }
         .neon-glow {
             text-shadow: 0 0 10px var(--accent-color), 0 0 22px var(--accent-color);
@@ -189,14 +195,14 @@
 </head>
 <body class="w-screen h-[100dvh] flex flex-col items-center justify-between relative p-1 sm:p-2 overflow-hidden">
 
-    <!-- ==================== TOP HUD ==================== -->
+    <!-- ==================== TOP HUD (PROGRESSIVE DISCLOSURE ON MOBILE) ==================== -->
     <div id="hud" class="w-full max-w-[780px] md:max-w-[1160px] xl:max-w-[1320px] flex justify-between items-center z-20 shrink-0 px-1 gap-1">
         <div class="flex items-center gap-1 sm:gap-1.5">
-            <div class="glass-panel px-2 sm:px-2.5 py-1 rounded-xl">
+            <div id="hud-floor-pill" title="הקש להצגת/הסתרת ניקוד וביומה" class="glass-panel px-2 sm:px-2.5 py-1 rounded-xl cursor-pointer active:scale-95 transition">
                 <span class="text-[8px] sm:text-[9px] text-pink-300 block arcade-font">קומה</span>
                 <span id="floor-display" class="text-xs sm:text-sm font-bold arcade-font text-white">1</span>
             </div>
-            <div class="glass-panel px-2 sm:px-2.5 py-1 rounded-xl hidden sm:block">
+            <div id="hud-score-pill" class="hud-secondary glass-panel px-2 sm:px-2.5 py-1 rounded-xl hidden sm:block">
                 <span class="text-[8px] sm:text-[9px] text-purple-300 block arcade-font">ניקוד</span>
                 <span id="score-display" class="text-xs sm:text-sm font-bold arcade-font text-white">0</span>
             </div>
@@ -204,11 +210,11 @@
                 <span class="text-[8px] sm:text-[9px] text-amber-300 block arcade-font">מטבעות</span>
                 <span id="coin-display" class="text-xs sm:text-sm font-bold arcade-font text-amber-300">0</span>
             </div>
-            <div class="glass-panel px-2 py-1 rounded-xl border-fuchsia-400/80 cursor-pointer hover:bg-slate-800/80 transition" id="hud-gems-pill" title="חנות יהלומים ו-VIP">
+            <div class="hud-secondary glass-panel px-2 py-1 rounded-xl border-fuchsia-400/80 cursor-pointer hover:bg-slate-800/80 transition hidden sm:block" id="hud-gems-pill" title="חנות יהלומים ו-VIP">
                 <span class="text-[8px] sm:text-[9px] text-fuchsia-300 block arcade-font">יהלומים</span>
                 <span id="gem-display" class="text-xs sm:text-sm font-bold arcade-font text-fuchsia-300">0</span>
             </div>
-            <div id="biome-pill" class="hidden md:flex items-center gap-1 bg-slate-900/90 border border-slate-700 px-2 py-1 rounded-lg text-[10px] text-cyan-300 font-bold">
+            <div id="biome-pill" class="hud-secondary hidden md:flex items-center gap-1 bg-slate-900/90 border border-slate-700 px-2 py-1 rounded-lg text-[10px] text-cyan-300 font-bold">
                 <span>🌍</span><span id="hud-biome-name">הרי השקיעה</span>
             </div>
             <div id="speedrun-hud" class="hidden glass-panel px-2 py-1 rounded-xl border-cyan-400/80">
@@ -373,13 +379,14 @@
                     </div>
                 </div>
 
-                <!-- 4 GAME MODES SELECTOR (CLASSIC / SPEEDRUN 100 / HARDCORE x2.5 / ZEN) -->
+                <!-- 5 GAME MODES SELECTOR (CLASSIC / DAILY / SPEEDRUN 100 / HARDCORE x2.5 / ZEN) -->
                 <div class="home-only-section bg-slate-900/90 border border-slate-700/80 rounded-xl p-1.5 mb-2.5">
-                    <div class="grid grid-cols-4 gap-1" id="gamemode-selector">
-                        <button data-gmode="classic" class="gmode-btn py-1.5 px-1 rounded-lg font-extrabold text-[10px] cursor-pointer transition border">🏰 קלאסי</button>
-                        <button data-gmode="speedrun" class="gmode-btn py-1.5 px-1 rounded-lg font-extrabold text-[10px] cursor-pointer transition border">⏱️ מירוץ 100</button>
-                        <button data-gmode="hardcore" class="gmode-btn py-1.5 px-1 rounded-lg font-extrabold text-[10px] cursor-pointer transition border">💀 הארדקור</button>
-                        <button data-gmode="zen" class="gmode-btn py-1.5 px-1 rounded-lg font-extrabold text-[10px] cursor-pointer transition border">🧘 אימון זן</button>
+                    <div class="grid grid-cols-5 gap-1" id="gamemode-selector">
+                        <button data-gmode="classic" class="gmode-btn py-1.5 px-0.5 rounded-lg font-extrabold text-[10px] cursor-pointer transition border">🏰 קלאסי</button>
+                        <button data-gmode="daily" class="gmode-btn py-1.5 px-0.5 rounded-lg font-extrabold text-[10px] cursor-pointer transition border">📅 אתגר יומי</button>
+                        <button data-gmode="speedrun" class="gmode-btn py-1.5 px-0.5 rounded-lg font-extrabold text-[10px] cursor-pointer transition border">⏱️ מירוץ 100</button>
+                        <button data-gmode="hardcore" class="gmode-btn py-1.5 px-0.5 rounded-lg font-extrabold text-[10px] cursor-pointer transition border">💀 הארדקור</button>
+                        <button data-gmode="zen" class="gmode-btn py-1.5 px-0.5 rounded-lg font-extrabold text-[10px] cursor-pointer transition border">🧘 זן</button>
                     </div>
                     <div id="gamemode-desc" class="text-[9px] text-cyan-300 font-bold mt-1">טיפוס אינסופי קלאסי מול הלבה העולה + תיבות בוס בכל קומה 100!</div>
                 </div>
@@ -688,15 +695,32 @@
                 </div>
             </div>
 
-            <!-- Starter Pack Featured Deal -->
-            <div id="starter-pack-card" class="mt-3 bg-gradient-to-r from-fuchsia-950 via-purple-900 to-amber-950 border-2 border-amber-400 rounded-2xl p-3.5 flex flex-col sm:flex-row items-center justify-between gap-3 shadow-xl">
+            <!-- Limited-Time Daily Offer Banner -->
+            <div class="mt-2 bg-rose-950/70 border border-rose-500/60 rounded-xl px-3 py-1.5 flex items-center justify-between text-[11px]">
+                <span id="vip-first-bonus-lbl" class="font-extrabold text-amber-300">🎁 בונוס רכישה ראשונה פעיל: פי 2 יהלומים בכל חבילה!</span>
+                <span id="vip-offer-timer" class="font-mono font-bold text-rose-200">⏰ 23:59:59</span>
+            </div>
+
+            <!-- Starter Pack Featured Deal (Optimized ₪10.90 Conversion Sweet Spot) -->
+            <div id="starter-pack-card" class="mt-2.5 bg-gradient-to-r from-fuchsia-950 via-purple-900 to-amber-950 border-2 border-amber-400 rounded-2xl p-3.5 flex flex-col sm:flex-row items-center justify-between gap-3 shadow-xl">
                 <div class="text-right">
-                    <span class="text-[10px] bg-rose-600 text-white font-black px-2 py-0.5 rounded-full">🔥 מבצע מייסדים חד-פעמי -70%</span>
+                    <span class="text-[10px] bg-rose-600 text-white font-black px-2 py-0.5 rounded-full">🔥 מבצע מייסדים חד-פעמי -75%</span>
                     <h3 class="font-black text-sm sm:text-base text-amber-300 mt-1">👑 חבילת VIP אגדית הכל-כלול</h3>
                     <p class="text-xs text-slate-200 mt-0.5">✨ <strong>3,000 🪙</strong> + <strong>200 💎</strong> + <strong>הסרת פרסומות מעבר</strong> + <strong>Gold Pass</strong> + <strong>גיבור אגדי מתנה!</strong></p>
                 </div>
                 <button data-sku="starter_vip" class="iap-buy-btn px-4 py-2.5 rounded-xl bg-gradient-to-r from-amber-400 to-yellow-500 hover:brightness-110 text-slate-950 font-black text-xs shrink-0 cursor-pointer shadow-lg gold-pulse">
-                    רכוש חבילה (₪14.90)
+                    רכוש חבילה (₪10.90)
+                </button>
+            </div>
+
+            <!-- VIP Monthly Club Pass (LTV Driver) -->
+            <div id="vip-monthly-card" class="mt-2.5 bg-gradient-to-r from-indigo-950 via-slate-900 to-cyan-950 border border-cyan-400/80 rounded-2xl p-3 flex flex-col sm:flex-row items-center justify-between gap-2.5">
+                <div class="text-right">
+                    <span class="text-[10px] bg-cyan-500 text-slate-950 font-black px-2 py-0.5 rounded-full">🌟 מועדון VIP חודשי</span>
+                    <h3 class="font-extrabold text-xs sm:text-sm text-cyan-200 mt-0.5">350 💎 + 1,000 🪙 + Gold Pass + ללא פרסומות מעבר</h3>
+                </div>
+                <button data-sku="vip_monthly" class="iap-buy-btn px-3.5 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-black text-xs shrink-0 cursor-pointer shadow">
+                    הצטרף (₪19.90/חודש)
                 </button>
             </div>
 
@@ -812,6 +836,10 @@
                         <span class="text-xs font-bold text-slate-200">🤲 היפוך צדדים (ג'ויסטיק בשמאל):</span>
                         <button id="swap-hands-btn" class="px-2.5 py-1 rounded-lg text-xs font-extrabold bg-slate-800 text-pink-300 border border-pink-500/40 cursor-pointer">כבוי</button>
                     </div>
+                    <div class="flex items-center justify-between bg-slate-900/90 border border-slate-700 rounded-xl px-3 py-1.5">
+                        <span class="text-xs font-bold text-slate-200">👻 צל רפאים של השיא האישי:</span>
+                        <button id="toggle-ghost-btn" class="px-2.5 py-1 rounded-lg text-xs font-extrabold bg-slate-800 text-amber-300 border border-amber-500/40 cursor-pointer">פעיל</button>
+                    </div>
                 </div>
 
                 <div class="flex gap-1.5 mb-3">
@@ -906,14 +934,28 @@
                 </table>
             </div>
         </div>
+
+        <!-- ==================== FIRST-TIME INTERACTIVE ONBOARDING MODAL ==================== -->
+        <div id="onboarding-modal" class="hidden absolute inset-0 bg-slate-950/94 backdrop-blur-lg z-[65] flex items-center justify-center p-4 text-center">
+            <div class="glass-panel max-w-xs w-full p-5 rounded-2xl border-2 border-cyan-400 shadow-2xl">
+                <div id="onboard-icon" class="text-5xl mb-2 animate-bounce">⬆️</div>
+                <div id="onboard-step-dots" class="flex justify-center gap-1.5 mb-2"></div>
+                <h2 id="onboard-title" class="font-black text-base text-amber-300 mb-1.5">ברוכים הבאים למגדל הגיבורים!</h2>
+                <p id="onboard-desc" class="text-xs text-slate-200 leading-relaxed mb-4">קפוץ בין הקומות, השתמש בקירות לקומבו פארקור מטורף וטפס הכי גבוה שאפשר!</p>
+                <div class="flex gap-2">
+                    <button id="btn-onboard-next" class="flex-1 py-2.5 rounded-xl bg-gradient-to-r from-cyan-400 to-fuchsia-500 text-slate-950 font-black text-xs cursor-pointer shadow-lg">הבא ➔</button>
+                    <button id="btn-onboard-skip" class="px-3 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-xs cursor-pointer">דלג</button>
+                </div>
+            </div>
+        </div>
     </div>
 
-    <!-- ==================== ERGONOMIC MOBILE CONTROLS ==================== -->
+    <!-- ==================== ERGONOMIC MOBILE CONTROLS (96px HIG TARGET + HAPTICS) ==================== -->
     <div id="touch-controls" dir="ltr" class="w-full max-w-[780px] shrink-0 flex justify-between items-center px-4 py-1.5 md:hidden z-30">
         <!-- JUMP BUTTON -->
-        <button id="btn-jump" aria-label="Jump" class="w-20 h-20 rounded-full bg-gradient-to-br from-amber-400 via-pink-500 to-purple-600 active:scale-90 active:brightness-125 border-4 border-yellow-200/90 text-white font-extrabold flex flex-col items-center justify-center shadow-[0_0_24px_rgba(244,114,182,0.65)] transition-transform">
-            <span class="text-2xl leading-none">⬆️</span>
-            <span class="text-[11px] mt-0.5 tracking-wide">קפוץ</span>
+        <button id="btn-jump" aria-label="Jump" class="w-24 h-24 rounded-full bg-gradient-to-br from-amber-400 via-pink-500 to-purple-600 active:scale-90 active:brightness-125 border-4 border-yellow-200/90 text-white font-extrabold flex flex-col items-center justify-center shadow-[0_0_24px_rgba(244,114,182,0.65)] transition-transform">
+            <span class="text-3xl leading-none">⬆️</span>
+            <span class="text-xs mt-0.5 tracking-wide">קפוץ</span>
         </button>
 
         <!-- PROPORTIONAL ANALOG JOYSTICK -->
@@ -1299,7 +1341,9 @@
                 vip: {
                     noAds: false,
                     starterBought: false,
-                    goldPass: false
+                    goldPass: false,
+                    firstPurchaseDone: false,
+                    monthlyClub: false
                 },
                 upgrades: {
                     magnet: 0,
@@ -1311,7 +1355,8 @@
                 daily: {
                     streak: 1,
                     lastClaimDate: "",
-                    lastFreeSpinDate: ""
+                    lastFreeSpinDate: "",
+                    dailyChallengeDate: ""
                 },
                 pass: {
                     xp: 0,
@@ -1324,7 +1369,8 @@
                     musicVolume: 0.42,
                     musicMuted: false,
                     quality3D: "medium",
-                    swapHands: false
+                    swapHands: false,
+                    showGhost: true
                 },
                 stats: {
                     maxFloor: 1,
@@ -1335,12 +1381,69 @@
                     powerupsCollected: 0,
                     pvpWins: 0
                 },
+                bestGhost: null,
                 claimedMissions: [],
                 user: { isGuest: true, name: "שחקן אורח", email: "", uid: null }
             },
             getTodayKey() {
                 const d = new Date();
                 return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
+            },
+            getDailyChallengeSpec() {
+                const today = this.getTodayKey();
+                let hash = 2166136261;
+                for (let i = 0; i < today.length; i++) {
+                    hash ^= today.charCodeAt(i);
+                    hash = Math.imul(hash, 16777619);
+                }
+                const seed = (Math.abs(hash) % 800000) + 100000;
+                const mods = [
+                    { id: "low_gravity", label: "🌙 כבידת ירח (+קפיצות גבוהות)" },
+                    { id: "double_coins", label: "💰 גשם זהב (מטבעות x2)" },
+                    { id: "turbo", label: "⚡ זריזות על (+18% מהירות)" }
+                ];
+                return { today, seed, mod: mods[Math.abs(hash) % mods.length] };
+            },
+            backupToIndexedDB(rawStr) {
+                try {
+                    if (typeof indexedDB === "undefined" || !indexedDB.open) return;
+                    const req = indexedDB.open("htc_backup_db", 1);
+                    req.onupgradeneeded = () => {
+                        const db = req.result;
+                        if (!db.objectStoreNames.contains("saves")) db.createObjectStore("saves");
+                    };
+                    req.onsuccess = () => {
+                        try {
+                            const db = req.result;
+                            const tx = db.transaction("saves", "readwrite");
+                            tx.objectStore("saves").put(rawStr, "htc_master_v4");
+                        } catch (e) {}
+                    };
+                } catch (e) {}
+            },
+            restoreFromIndexedDBIfEmpty() {
+                try {
+                    if (typeof indexedDB === "undefined" || !indexedDB.open) return;
+                    const req = indexedDB.open("htc_backup_db", 1);
+                    req.onupgradeneeded = () => {
+                        const db = req.result;
+                        if (!db.objectStoreNames.contains("saves")) db.createObjectStore("saves");
+                    };
+                    req.onsuccess = () => {
+                        try {
+                            const db = req.result;
+                            const tx = db.transaction("saves", "readonly");
+                            const getReq = tx.objectStore("saves").get("htc_master_v4");
+                            getReq.onsuccess = () => {
+                                if (getReq.result && !localStorage.getItem("htc_master_v4")) {
+                                    localStorage.setItem("htc_master_v4", getReq.result);
+                                    this.load();
+                                    if (typeof UIController !== "undefined") UIController.refreshMenuHeroCard();
+                                }
+                            };
+                        } catch (e) {}
+                    };
+                } catch (e) {}
             },
             load() {
                 try {
@@ -1363,10 +1466,15 @@
                 if (!this.state.unlockedHeroes.includes("bubble_djinn")) {
                     this.state.unlockedHeroes.push("bubble_djinn");
                 }
+                if (!localStorage.getItem("htc_master_v4")) {
+                    this.restoreFromIndexedDBIfEmpty();
+                }
             },
             save() {
                 try {
-                    localStorage.setItem("htc_master_v4", JSON.stringify(this.state));
+                    const serialized = JSON.stringify(this.state);
+                    localStorage.setItem("htc_master_v4", serialized);
+                    this.backupToIndexedDB(serialized);
                 } catch (e) { console.warn("Save write failed", e); }
             },
             getUpgradeCost(upgId) {
@@ -1457,13 +1565,17 @@
                         const now = this.ctx.currentTime;
                         const mVol = st.musicVolume * (isActivePlay ? 0.11 : 0.055);
                         const idx = this.stepIdx % 8;
+                        const biomeIdx = (typeof game !== "undefined" && game.maxFloor)
+                            ? Math.max(0, BIOMES.findIndex(b => b === game.getCurrentBiome()))
+                            : 0;
+                        const biomeTranspose = [1.0, 1.059, 1.122, 0.944, 0.891, 1.189, 1.26][biomeIdx % 7] || 1.0;
 
-                        // Synth Bass on even steps
+                        // Synth Bass on even steps (Biome-Adaptive Pitch!)
                         if (this.stepIdx % 2 === 0) {
                             const oscB = this.ctx.createOscillator();
                             const gB = this.ctx.createGain();
                             oscB.type = "triangle";
-                            oscB.frequency.setValueAtTime(bassNotes[idx], now);
+                            oscB.frequency.setValueAtTime(bassNotes[idx] * biomeTranspose, now);
                             gB.gain.setValueAtTime(mVol * 1.15, now);
                             gB.gain.exponentialRampToValueAtTime(0.002, now + 0.17);
                             oscB.connect(gB);
@@ -1608,6 +1720,16 @@
                     });
                     return;
                 }
+                if (window.Android?.showRewardedAd) {
+                    window.__onNativeRewardedSuccess = finishSuccess;
+                    window.Android.showRewardedAd(placementName);
+                    return;
+                }
+                if (window.webkit?.messageHandlers?.admob?.postMessage) {
+                    window.__onNativeRewardedSuccess = finishSuccess;
+                    window.webkit.messageHandlers.admob.postMessage({ type: "rewarded", placement: placementName });
+                    return;
+                }
 
                 // Built-in Interactive Ad Preview (Standalone / Dev Mode)
                 const overlay = document.createElement("div");
@@ -1640,7 +1762,8 @@
             purchaseSKU(sku, onComplete) {
                 // Hook point for Stripe Checkout / Google Play Billing / CrazyGames Data / Telegram Stars
                 const catalog = {
-                    starter_vip: { title: "חבילת VIP מייסדים", price: "₪14.90" },
+                    starter_vip: { title: "חבילת VIP מייסדים", price: "₪10.90" },
+                    vip_monthly: { title: "מועדון VIP חודשי", price: "₪19.90 / חודש" },
                     gems_80: { title: "80 יהלומים", price: "₪6.90" },
                     gems_300: { title: "300 יהלומים", price: "₪19.90" },
                     no_ads: { title: "הסרת פרסומות מעבר + 50 יהלומים", price: "₪11.90" }
@@ -1742,6 +1865,18 @@
                 this.cleanupPeer();
             },
 
+            getIceConfig() {
+                return {
+                    config: {
+                        iceServers: [
+                            { urls: "stun:stun.l.google.com:19302" },
+                            { urls: "stun:stun1.l.google.com:19302" },
+                            { urls: "stun:stun.cloudflare.com:3478" }
+                        ]
+                    }
+                };
+            },
+
             hostRoom(code, onStatus, preserveConns = false) {
                 if (!preserveConns) this.cleanupPeer();
                 this.roomCode = code;
@@ -1752,7 +1887,7 @@
                     return;
                 }
                 try {
-                    this.peer = new Peer(`htc-room-v5-${code}`);
+                    this.peer = new Peer(`htc-room-v5-${code}`, this.getIceConfig());
                     this.peer.on("open", () => {
                         if (onStatus) onStatus("ready");
                     });
@@ -1787,10 +1922,10 @@
                     this.send("join_request", guestInfo);
                 }
 
-                // 2. PeerJS WebRTC (connects across phones/PCs over the internet!)
+                // 2. PeerJS WebRTC (connects across phones/PCs over the internet with STUN ICE!)
                 if (typeof Peer !== "undefined") {
                     try {
-                        this.peer = new Peer();
+                        this.peer = new Peer(undefined, this.getIceConfig());
                         this.peer.on("open", () => {
                             if (resolved || !this.roomCode) return;
                             const conn = this.peer.connect(`htc-room-v5-${code}`, { reliable: true });
@@ -1902,7 +2037,14 @@
                 this.player = this.createDefaultPlayer();
                 this.buffs = { jetpack: 0, shield: false, magnet: 0, freeze: 0, star: 0 };
                 this.disruptions = { fogTimer: 0, narrowTimer: 0 };
-                this.activeEvent = { type: null, timer: 0 };
+                if (!this.isPvP && this.dailyMod) {
+                    this.activeEvent = {
+                        type: this.dailyMod === "turbo" ? null : this.dailyMod,
+                        timer: 9999
+                    };
+                } else {
+                    this.activeEvent = { type: null, timer: 0 };
+                }
                 this.nextMilestoneFloor = 50;
 
                 this.peers = new Map();
@@ -1977,7 +2119,18 @@
                 this.gameMode = this.isPvP ? "classic" : (options.gameMode || SaveManager.state.gameMode || "classic");
                 this.runTimer = 0;
                 this.speedrunWon = false;
-                this.seed = options.seed || Math.floor(Math.random() * 999999);
+                this.dailyMod = null;
+                if (!this.isPvP && this.gameMode === "daily") {
+                    const dSpec = SaveManager.getDailyChallengeSpec();
+                    this.seed = dSpec.seed;
+                    this.dailyMod = dSpec.mod.id;
+                } else {
+                    this.seed = options.seed || Math.floor(Math.random() * 999999);
+                }
+                this.ghostRecord = [];
+                this.ghostSampleAccum = 0;
+                this.ghostIdx = 0;
+                this.ghostState = { active: false, x: 0, y: 0, floor: 1, bestFloor: 1, heroId: "bubble_djinn" };
                 this.platforms = [];
                 this.coins = [];
                 this.powerups = [];
@@ -2002,7 +2155,14 @@
                 this.doubleCoinsClaimed = false;
                 this.nextMilestoneFloor = 50;
                 this.disruptions = { fogTimer: 0, narrowTimer: 0 };
-                this.activeEvent = { type: null, timer: 0 };
+                if (!this.isPvP && this.dailyMod) {
+                    this.activeEvent = {
+                        type: this.dailyMod === "turbo" ? null : this.dailyMod,
+                        timer: 9999
+                    };
+                } else {
+                    this.activeEvent = { type: null, timer: 0 };
+                }
 
                 const hero = this.getHero();
                 this.buffs = {
@@ -2306,7 +2466,7 @@
                 const p = this.player;
                 const upg = SaveManager.state.upgrades;
                 const speedSettingMult = SaveManager.state.settings.runSpeedPct / 100;
-                const starSpd = this.buffs.star > 0 ? 1.16 : 1.0;
+                const starSpd = (this.buffs.star > 0 ? 1.16 : 1.0) * (this.dailyMod === "turbo" ? 1.18 : 1.0);
                 const maxSpd = WORLD_CONFIG.baseMaxSpeed * hero.stats.speed * speedSettingMult * starSpd;
                 const accel = WORLD_CONFIG.baseAccel * hero.stats.speed * speedSettingMult * starSpd;
 
@@ -2788,6 +2948,35 @@
                     }
                 }
 
+                // Record Ghost Run & Update Personal Best Ghost Playback
+                if (!this.isPvP) {
+                    this.ghostSampleAccum = (this.ghostSampleAccum || 0) + dt;
+                    if (this.ghostSampleAccum >= 0.12 && this.ghostRecord.length < 1200) {
+                        this.ghostSampleAccum = 0;
+                        this.ghostRecord.push([Number(this.runTimer.toFixed(2)), Math.round(p.x), Math.round(p.y), this.maxFloor]);
+                    }
+                    const bg = SaveManager.state.bestGhost;
+                    if (SaveManager.state.settings.showGhost !== false && bg && Array.isArray(bg.frames) && bg.frames.length > 2) {
+                        while (this.ghostIdx < bg.frames.length - 2 && bg.frames[this.ghostIdx + 1][0] <= this.runTimer) {
+                            this.ghostIdx++;
+                        }
+                        const f0 = bg.frames[this.ghostIdx];
+                        const f1 = bg.frames[Math.min(bg.frames.length - 1, this.ghostIdx + 1)];
+                        const span = Math.max(0.001, f1[0] - f0[0]);
+                        const alpha = Math.max(0, Math.min(1, (this.runTimer - f0[0]) / span));
+                        this.ghostState = {
+                            active: this.runTimer <= bg.frames[bg.frames.length - 1][0] + 1.5,
+                            x: f0[1] + (f1[1] - f0[1]) * alpha,
+                            y: f0[2] + (f1[2] - f0[2]) * alpha,
+                            floor: f0[3],
+                            bestFloor: bg.floor,
+                            heroId: bg.heroId || "bubble_djinn"
+                        };
+                    } else {
+                        this.ghostState.active = false;
+                    }
+                }
+
                 // Update PvP Opponent (Bot or Live BroadcastChannel Sync)
                 if (this.isPvP && this.opponent.active && this.opponent.alive) {
                     if (this.opponent.isHuman) {
@@ -2870,6 +3059,20 @@
 
                     if (floor % 10 === 0) {
                         DebugLogger.log("PROGRESS", `Reached floor ${floor} | score=${this.score} | combo=${this.combo}`);
+                    }
+
+                    // Daily Challenge Floor-60 Prize!
+                    if (this.gameMode === "daily" && floor >= 60) {
+                        const today = SaveManager.getTodayKey();
+                        if (SaveManager.state.daily.dailyChallengeDate !== today) {
+                            SaveManager.state.daily.dailyChallengeDate = today;
+                            this.runCoins += 150;
+                            SaveManager.state.gems += 5;
+                            SaveManager.save();
+                            SoundEngine.fanfare();
+                            CommercialSDK.happyTime();
+                            UIController.showPopup("📅 אתגר יומי הושלם (קומה 60)! +150🪙 +5💎", "#4ade80");
+                        }
                     }
 
                     // Speedrun 100 Victory Condition!
@@ -3006,6 +3209,15 @@
                 if (this.maxFloor > st.bestFloor) {
                     st.bestFloor = this.maxFloor;
                     CommercialSDK.happyTime();
+                }
+                if (!this.isPvP && this.maxFloor >= 5 && this.ghostRecord && this.ghostRecord.length > 2) {
+                    if (!st.bestGhost || this.maxFloor >= st.bestGhost.floor) {
+                        st.bestGhost = {
+                            heroId: this.getHero().id,
+                            floor: this.maxFloor,
+                            frames: this.ghostRecord
+                        };
+                    }
                 }
                 if (this.maxFloor > st.stats.maxFloor) st.stats.maxFloor = this.maxFloor;
                 if (this.maxRunCombo > st.stats.maxCombo) st.stats.maxCombo = this.maxRunCombo;
@@ -3617,6 +3829,22 @@
                     ctx.textBaseline = "middle";
                     ctx.fillText(pIcons[pw.type] || "⚡", pw.x, py + 1);
                     ctx.textBaseline = "alphabetic";
+                }
+
+                // Personal Best Ghost Run (2D)
+                if (!eng.isPvP && eng.ghostState && eng.ghostState.active) {
+                    const gHero = HERO_ROSTER.find(h => h.id === eng.ghostState.heroId) || HERO_ROSTER[0];
+                    const gSprite = this.getHeroSprite(gHero);
+                    ctx.save();
+                    ctx.globalAlpha = 0.36;
+                    ctx.translate(eng.ghostState.x + 20, eng.ghostState.y + 48);
+                    ctx.drawImage(gSprite, -52, -92);
+                    ctx.globalAlpha = 0.82;
+                    ctx.fillStyle = "#fde047";
+                    ctx.font = "bold 10px Rubik";
+                    ctx.textAlign = "center";
+                    ctx.fillText(`👻 שיא אישי (ק' ${eng.ghostState.bestFloor})`, 0, -58);
+                    ctx.restore();
                 }
 
                 // PvP Rivals (Supports up to 5 players in a room!)
@@ -4315,6 +4543,7 @@
 
                 this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
                 this.renderer.setSize(WORLD_CONFIG.logicalWidth, WORLD_CONFIG.logicalHeight);
+                if (THREE.sRGBEncoding) this.renderer.outputEncoding = THREE.sRGBEncoding;
                 this.renderer.shadowMap.enabled = true;
                 this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
                 this.container.appendChild(this.renderer.domElement);
@@ -4335,6 +4564,11 @@
                 this.dirLight.shadow.mapSize.width = 1024;
                 this.dirLight.shadow.mapSize.height = 1024;
                 this.scene.add(this.dirLight);
+
+                // Rim & Fill Studio Accent Lights for crisp 3D hero silhouettes
+                this.rimLight = new THREE.DirectionalLight("#f472b6", 0.55);
+                this.rimLight.position.set(-14, 10, -12);
+                this.scene.add(this.rimLight);
 
                 // Shared Geometries & Cached Icon Textures for Zero VRAM Leak
                 this.sharedCoinGeo = new THREE.CylinderGeometry(0.36, 0.36, 0.12, 16);
@@ -4823,6 +5057,33 @@
                     }
                 }
 
+                // Personal Best Ghost Run 3D
+                if (!eng.isPvP && eng.ghostState && eng.ghostState.active) {
+                    if (!this.ghostMesh || this.ghostHeroId !== eng.ghostState.heroId) {
+                        if (this.ghostMesh) this.scene.remove(this.ghostMesh);
+                        const gHero = HERO_ROSTER.find(h => h.id === eng.ghostState.heroId) || HERO_ROSTER[0];
+                        this.ghostMesh = ProceduralHero3DBuilder.build(gHero);
+                        this.ghostHeroId = gHero.id;
+                        this.ghostMesh.traverse(child => {
+                            if (child.isMesh && child.material) {
+                                child.material = child.material.clone();
+                                child.material.transparent = true;
+                                child.material.opacity = 0.34;
+                                if (child.material.emissive) child.material.emissive.set("#facc15");
+                            }
+                        });
+                        this.scene.add(this.ghostMesh);
+                    }
+                    this.ghostMesh.visible = true;
+                    this.ghostMesh.position.set(
+                        this.to3DX(eng.ghostState.x, 40),
+                        this.to3DY(eng.ghostState.y + 48),
+                        -0.85
+                    );
+                } else if (this.ghostMesh) {
+                    this.ghostMesh.visible = false;
+                }
+
                 // PvP Rivals 3D (Supports up to 5 players in a room!)
                 if (!this.peerMeshes) this.peerMeshes = new Map();
                 const activeRivals = eng.isPvP ? eng.getAllRivals().filter(r => r.alive) : [];
@@ -4963,6 +5224,75 @@
                 this.setupLivePvPListeners();
                 this.refreshNotifDots();
                 this.checkUrlRoomInvite();
+                this.initOnboarding();
+                this.startVipOfferClock();
+                if (typeof navigator !== "undefined" && "serviceWorker" in navigator && typeof window !== "undefined" && window.location && window.location.protocol && window.location.protocol.startsWith("http")) {
+                    navigator.serviceWorker.register("./sw.js").catch(() => {});
+                }
+            },
+
+            initOnboarding() {
+                try {
+                    if (localStorage.getItem("htc_onboarded_v1")) return;
+                    const modal = document.getElementById("onboarding-modal");
+                    if (!modal) return;
+                    const steps = [
+                        { icon: "⬆️", title: "קפיצה ופארקור קירות", desc: "קפוץ בין הקומות! זנק מקיר לקיר עד 3 פעמים ברצף לקומבו אדיר ובונוס ניקוד!" },
+                        { icon: "🎁", title: "מתנות ותיבות אוצר בוס", desc: "תפוס מגן 🛡️, טיל 🚀, מגנט 🧲 והקפאה ❄️ — ופתח תיבת בוס בכל קומה 100!" },
+                        { icon: "🔥", title: "5 מצבי משחק וריצת רפאים", desc: "התחמק מהלבה העולה, התחרה בצל הרפאים של השיא שלך 👻 או שחק באתגר היומי!" },
+                        { icon: "🦸", title: "90 גיבורים וחדרי חברים (עד 5!)", desc: "כל גיבור מעניק כוח מיוחד! קבל +50 🪙 מתנת פתיחה וצא לדרך!" }
+                    ];
+                    let idx = 0;
+                    const renderStep = () => {
+                        const s = steps[idx];
+                        document.getElementById("onboard-icon").textContent = s.icon;
+                        document.getElementById("onboard-title").textContent = s.title;
+                        document.getElementById("onboard-desc").textContent = s.desc;
+                        document.getElementById("btn-onboard-next").textContent = idx === steps.length - 1 ? "🎁 קבל +50 🪙 והתחל!" : "הבא ➔";
+                        document.getElementById("onboard-step-dots").innerHTML = steps.map((_, i) =>
+                            `<span class="w-2 h-2 rounded-full ${i === idx ? "bg-cyan-400 scale-125" : "bg-slate-700"}"></span>`
+                        ).join("");
+                    };
+                    const finishOnboard = (grantGift) => {
+                        localStorage.setItem("htc_onboarded_v1", "1");
+                        modal.classList.add("hidden");
+                        if (grantGift) {
+                            SaveManager.state.coins += 50;
+                            SaveManager.save();
+                            this.syncAllCurrencyDisplays(true);
+                            this.showPopup("🎉 מתנת פתיחה: +50 🪙 נוספו לבנק!", "#4ade80");
+                        }
+                    };
+                    document.getElementById("btn-onboard-next").onclick = () => {
+                        if (idx < steps.length - 1) {
+                            idx++;
+                            renderStep();
+                        } else {
+                            finishOnboard(true);
+                        }
+                    };
+                    document.getElementById("btn-onboard-skip").onclick = () => finishOnboard(false);
+                    renderStep();
+                    // Only auto-open in real interactive browser with width > 0 so headless unit tests run cleanly
+                    if (typeof window !== "undefined" && window.innerWidth > 0) {
+                        modal.classList.remove("hidden");
+                    }
+                } catch (e) {}
+            },
+
+            startVipOfferClock() {
+                const tick = () => {
+                    const el = document.getElementById("vip-offer-timer");
+                    if (!el) return;
+                    const now = new Date();
+                    const remSec = Math.max(0, 86400 - (now.getHours() * 3600 + now.getMinutes() * 60 + now.getSeconds()));
+                    const hh = String(Math.floor(remSec / 3600)).padStart(2, "0");
+                    const mm = String(Math.floor((remSec % 3600) / 60)).padStart(2, "0");
+                    const ss = String(remSec % 60).padStart(2, "0");
+                    el.textContent = `⏰ מתאפס: ${hh}:${mm}:${ss}`;
+                };
+                tick();
+                setInterval(tick, 1000);
             },
 
             checkUrlRoomInvite() {
@@ -5080,8 +5410,11 @@
             applyGameModeVisuals() {
                 const gm = SaveManager.state.gameMode || "classic";
                 const bestSr = SaveManager.state.bestSpeedrunSec ? ` (שיא: ${SaveManager.state.bestSpeedrunSec}s)` : "";
+                const dSpec = SaveManager.getDailyChallengeSpec();
+                const dailyDone = SaveManager.state.daily.dailyChallengeDate === dSpec.today ? " ✓ הושלם היום" : " (+150🪙 +5💎 בקומה 60!)";
                 const descs = {
                     classic: "טיפוס אינסופי קלאסי מול הלבה העולה + תיבות בוס בכל קומה 100!",
+                    daily: `אתגר יומי עולמי זהה לכולם (${dSpec.mod.label})${dailyDone}`,
                     speedrun: `מירוץ נגד השעון לקומה 100! פרס ניצחון: +250 🪙 ו-10 💎${bestSr}`,
                     hardcore: "לבה מהירה ב-42% למיטיבי לכת — רווח כפול וחצי (x2.5) במטבעות ובניקוד!",
                     zen: "אימון חופשי רגוע ללא לבה ועם קפיצת הצלה אוטומטית (לתרגול קומבואים!)"
@@ -5182,7 +5515,14 @@
                 const biomeEl = document.getElementById("hud-biome-name");
                 if (floorEl) floorEl.textContent = game.maxFloor;
                 if (scoreEl) scoreEl.textContent = game.score;
-                if (biomeEl) biomeEl.textContent = game.getCurrentBiome().name;
+                const biome = game.getCurrentBiome();
+                if (biomeEl) biomeEl.textContent = biome.name;
+                if (biome && biome.accent && this._lastBiomeAccent !== biome.accent) {
+                    this._lastBiomeAccent = biome.accent;
+                    try {
+                        document.documentElement?.style?.setProperty("--accent-color", biome.accent);
+                    } catch (e) {}
+                }
                 const srHud = document.getElementById("speedrun-hud");
                 if (srHud) srHud.classList.toggle("hidden", !(game.state === "PLAYING" && game.gameMode === "speedrun"));
                 this.syncAllCurrencyDisplays(false);
@@ -5483,19 +5823,31 @@
                     this.inspectorCamera.position.set(0.55, 1.48, 3.05);
                     this.inspectorCamera.lookAt(0, 0.92, 0);
 
-                    const light1 = new THREE.HemisphereLight("#ffffff", "#1e293b", 1.15);
-                    const light2 = new THREE.DirectionalLight("#ffffff", 1.25);
-                    light2.position.set(3, 5, 4);
-                    this.inspectorScene.add(light1, light2);
+                    // 3-Point Studio Lighting (Key + Cyan Fill + Pink Rim Backlight)
+                    const hemi = new THREE.HemisphereLight("#ffffff", "#1e293b", 0.95);
+                    const keyLight = new THREE.DirectionalLight("#ffffff", 1.35);
+                    keyLight.position.set(3.5, 5, 4.5);
+                    const fillLight = new THREE.DirectionalLight("#38bdf8", 0.65);
+                    fillLight.position.set(-4, 2, 3.5);
+                    const rimLight = new THREE.DirectionalLight("#f472b6", 0.95);
+                    rimLight.position.set(0, 4.5, -4.5);
+                    this.inspectorScene.add(hemi, keyLight, fillLight, rimLight);
 
                     const pedestal = new THREE.Mesh(
                         new THREE.CylinderGeometry(0.95, 1.05, 0.14, 24),
-                        new THREE.MeshStandardMaterial({ color: "#1e293b", metalness: 0.65, roughness: 0.28 })
+                        new THREE.MeshStandardMaterial({ color: "#1e293b", metalness: 0.72, roughness: 0.24 })
                     );
                     pedestal.position.y = -0.07;
-                    this.inspectorScene.add(pedestal);
+                    const pedRing = new THREE.Mesh(
+                        new THREE.TorusGeometry(0.98, 0.025, 8, 32),
+                        new THREE.MeshBasicMaterial({ color: "#38bdf8" })
+                    );
+                    pedRing.rotation.x = Math.PI / 2;
+                    pedRing.position.y = 0.01;
+                    this.inspectorScene.add(pedestal, pedRing);
 
                     this.inspectorRenderer = new THREE.WebGLRenderer({ antialias: true });
+                    if (THREE.sRGBEncoding) this.inspectorRenderer.outputEncoding = THREE.sRGBEncoding;
                     this.inspectorRenderer.setSize(224, 134);
                     mount.innerHTML = "";
                     mount.appendChild(this.inspectorRenderer.domElement);
@@ -6129,6 +6481,13 @@
                 const st = SaveManager.state;
                 this.syncAllCurrencyDisplays(false);
                 document.getElementById("starter-pack-card").classList.toggle("hidden", !!st.vip.starterBought);
+                document.getElementById("vip-monthly-card")?.classList.toggle("hidden", !!st.vip.monthlyClub);
+                const bonusLbl = document.getElementById("vip-first-bonus-lbl");
+                if (bonusLbl) {
+                    bonusLbl.textContent = st.vip.firstPurchaseDone
+                        ? "✨ מבצעי יהלומים יומיים פעילים"
+                        : "🎁 בונוס רכישה ראשונה פעיל: פי 2 יהלומים בכל חבילה!";
+                }
                 document.getElementById("vip-modal").classList.remove("hidden");
             },
 
@@ -6321,6 +6680,23 @@
             },
 
             bindEvents() {
+                // Mobile HUD Progressive Disclosure (Tap Floor Pill to toggle secondary stats)
+                const floorPill = document.getElementById("hud-floor-pill");
+                if (floorPill) {
+                    floorPill.onclick = () => {
+                        this.mobileHudExpanded = !this.mobileHudExpanded;
+                        document.querySelectorAll("#hud .hud-secondary").forEach(el => {
+                            if (this.mobileHudExpanded) {
+                                el.classList.remove("hidden");
+                            } else if (el.id === "biome-pill") {
+                                el.classList.add("hidden");
+                            } else {
+                                el.classList.add("hidden");
+                            }
+                        });
+                    };
+                }
+
                 document.getElementById("mode-btn-2d").onclick = () => this.setMode("2D");
                 document.getElementById("mode-btn-3d").onclick = () => this.setMode("3D");
                 document.getElementById("hud-mode-btn").onclick = () => this.setMode(SaveManager.state.mode === "3D" ? "2D" : "3D");
@@ -6579,12 +6955,23 @@
                                 st.gems += 200;
                                 SaveManager.unlockRandomLockedHero(1500);
                                 this.showPopup("👑 חבילת ה-VIP הופעלה במלואה!", "#facc15");
+                            } else if (sku === "vip_monthly") {
+                                st.vip.monthlyClub = true;
+                                st.vip.noAds = true;
+                                st.vip.goldPass = true;
+                                st.coins += 1000;
+                                st.gems += 350;
+                                this.showPopup("🌟 מועדון VIP חודשי הופעל (+350💎 +1000🪙)!", "#38bdf8");
                             } else if (sku === "gems_80") {
-                                st.gems += 80;
-                                this.showPopup("💎 +80 יהלומים נוספו!", "#e879f9");
+                                const mult = st.vip.firstPurchaseDone ? 1 : 2;
+                                st.vip.firstPurchaseDone = true;
+                                st.gems += 80 * mult;
+                                this.showPopup(`💎 +${80 * mult} יהלומים נוספו${mult === 2 ? " (בונוס x2!)" : ""}!`, "#e879f9");
                             } else if (sku === "gems_300") {
-                                st.gems += 300;
-                                this.showPopup("💎 +300 יהלומים נוספו!", "#e879f9");
+                                const mult = st.vip.firstPurchaseDone ? 1 : 2;
+                                st.vip.firstPurchaseDone = true;
+                                st.gems += 300 * mult;
+                                this.showPopup(`💎 +${300 * mult} יהלומים נוספו${mult === 2 ? " (בונוס x2!)" : ""}!`, "#e879f9");
                             } else if (sku === "no_ads") {
                                 st.vip.noAds = true;
                                 st.gems += 50;
@@ -6693,6 +7080,15 @@
                     SaveManager.save();
                     this.applyHandSwapVisuals();
                 };
+                const ghostBtn = document.getElementById("toggle-ghost-btn");
+                if (ghostBtn) {
+                    ghostBtn.textContent = SaveManager.state.settings.showGhost === false ? "מוסתר" : "פעיל";
+                    ghostBtn.onclick = () => {
+                        SaveManager.state.settings.showGhost = SaveManager.state.settings.showGhost === false;
+                        SaveManager.save();
+                        ghostBtn.textContent = SaveManager.state.settings.showGhost ? "פעיל" : "מוסתר";
+                    };
+                }
 
                 const closeSettings = () => {
                     SaveManager.save();
@@ -6986,6 +7382,7 @@
                 if (jumpBtn) {
                     const startJump = e => {
                         SoundEngine.init();
+                        SoundEngine.vibrate(10);
                         game.keys.jumpHeld = true;
                         game.requestJump();
                         if (e.cancelable) e.preventDefault();
@@ -7112,6 +7509,7 @@
                 if (UIController.inspectorAutoRotate) {
                     UIController.inspectorMesh.rotation.y += dt * 1.4;
                 }
+                UIController.inspectorMesh.position.y = Math.sin(now * 0.0035) * 0.045;
                 UIController.inspectorRenderer.render(UIController.inspectorScene, UIController.inspectorCamera);
             }
 
