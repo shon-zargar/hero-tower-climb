@@ -454,6 +454,21 @@
                     ▶ התחל לטפס (Space)
                 </button>
 
+                <!-- 1v1 PvP Post-Match Actions (Rematch Wait / Exit Both to Menu) -->
+                <div id="pvp-gameover-actions" class="hidden space-y-2 mb-2">
+                    <div id="pvp-rematch-status" class="text-[11px] font-bold text-purple-200 bg-purple-950/70 border border-purple-500/40 rounded-lg py-1.5 px-2">
+                        בחר: קרב חוזר מול היריב או חזרה למסך הראשי
+                    </div>
+                    <div class="grid grid-cols-2 gap-1.5">
+                        <button id="btn-pvp-rematch" class="py-2.5 px-3 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white font-extrabold text-xs rounded-xl shadow-lg cursor-pointer transition active:scale-95 disabled:opacity-60 disabled:cursor-wait">
+                            ⚔️ קרב חוזר
+                        </button>
+                        <button id="btn-pvp-exit-menu" class="py-2.5 px-3 bg-slate-800 hover:bg-rose-950 border border-rose-500/50 text-rose-200 font-extrabold text-xs rounded-xl cursor-pointer transition active:scale-95">
+                            🏠 מסך ראשי
+                        </button>
+                    </div>
+                </div>
+
                 <!-- Secondary Navigation Grid (6 Core Systems) -->
                 <div class="grid grid-cols-3 gap-1.5 mb-2">
                     <button id="btn-open-shop" class="relative py-2 px-1.5 bg-slate-800/95 hover:bg-slate-700 border border-amber-400/60 text-amber-300 font-bold text-[11px] rounded-xl flex flex-col items-center justify-center gap-0.5 cursor-pointer transition active:scale-95">
@@ -820,36 +835,40 @@
                 </div>
 
                 <p class="text-xs text-slate-300 mb-3 leading-relaxed">
-                    מגדל זהה לשני השחקנים! כל <strong class="text-amber-300">50 קומות</strong> או קומבו x3 משגרים הפרעה ליריב. דמי כניסה: <strong>50 🪙</strong> • קופת מנצח: <strong class="text-emerald-300">120 🪙</strong>.
+                    מגדל זהה לכל השחקנים! כל <strong class="text-amber-300">50 קומות</strong> או קומבו x3 משגרים הפרעה ליריבים. דמי כניסה: <strong>50 🪙</strong> • קופת מנצח: <strong class="text-emerald-300">120 🪙</strong>.
                 </p>
 
                 <button id="btn-quick-match" class="w-full py-3 px-4 mb-3 rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white font-extrabold text-xs shadow-lg cursor-pointer">
-                    ⚡ קרב מהיר אונליין (חיפוש יריב אוטומטי)
+                    ⚡ קרב מהיר אונליין (חיפוש יריב 10 שנ')
                 </button>
 
                 <div class="bg-slate-900/90 border border-slate-700 rounded-xl p-3 mb-3">
-                    <div class="text-xs font-bold text-slate-200 mb-2">👥 חדר פרטי לחברים בלבד (ללא בוטים!):</div>
+                    <div class="text-xs font-bold text-slate-200 mb-2">👥 חדר פרטי לחברים (עד 5 שחקנים • ללא בוטים!):</div>
                     <div id="room-create-area">
                         <button id="btn-create-room" class="w-full py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-purple-400/50 text-purple-200 font-bold text-xs cursor-pointer mb-2">
-                            ➕ צור קוד חדר פרטי והמתן לחבר
+                            ➕ פתח חדר פרטי (עד 5 חברים)
                         </button>
                         <div class="flex gap-1.5">
                             <input id="join-room-input" type="text" maxlength="4" placeholder="הזן קוד (4 תווים)" class="flex-1 bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-center font-mono uppercase text-xs text-white focus:outline-none focus:border-emerald-400">
-                            <button id="btn-join-room" class="px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs cursor-pointer">הצטרף לחבר</button>
+                            <button id="btn-join-room" class="px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs cursor-pointer">הצטרף לחדר</button>
                         </div>
                         <div id="join-room-feedback" class="hidden text-[11px] font-bold text-rose-400 mt-2"></div>
                     </div>
 
                     <div id="room-active-area" class="hidden">
-                        <div class="text-[11px] text-slate-400">שתף את הקוד עם החבר שלך:</div>
-                        <div id="room-code-display" class="arcade-font text-xl text-amber-300 my-1.5 tracking-widest">A7B2</div>
+                        <div class="text-[11px] text-slate-400">שתף את הקוד או הקישור עם עד 4 חברים:</div>
+                        <div id="room-code-display" class="arcade-font text-xl text-amber-300 my-1 tracking-widest">A7B2</div>
                         <div class="flex gap-1.5 justify-center flex-wrap mb-2">
                             <button id="btn-copy-code" class="px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-[11px] text-cyan-300 border border-slate-600 cursor-pointer">📋 העתק קוד</button>
                             <button id="btn-whatsapp-share" class="px-2.5 py-1 rounded bg-emerald-700 hover:bg-emerald-600 text-[11px] text-white font-bold cursor-pointer">📲 שלח הזמנה בוואטסאפ</button>
                         </div>
-                        <div id="room-status-text" class="text-[11px] text-purple-300 animate-pulse mb-2">⏳ ממתין לחבר שיתחבר עם הקוד... (המשחק יתחיל רק כשחבר יצטרף)</div>
+                        <div id="room-players-list" class="bg-slate-950/85 border border-slate-700/80 rounded-lg p-2 mb-2 text-right space-y-1 text-[11px] max-h-28 overflow-y-auto"></div>
+                        <div id="room-status-text" class="text-[11px] text-purple-300 animate-pulse mb-2">⏳ ממתין לחברים שיצטרפו לחדר...</div>
+                        <button id="btn-start-room-match" class="hidden w-full py-2.5 mb-1.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:brightness-110 disabled:opacity-45 disabled:cursor-not-allowed text-slate-950 font-black text-xs cursor-pointer shadow-lg">
+                            🚀 התחל משחק לכולם! (1/5)
+                        </button>
                         <button id="btn-cancel-room" class="w-full py-1.5 rounded-lg bg-slate-800 hover:bg-rose-900/60 border border-rose-500/40 text-rose-300 text-[11px] font-bold cursor-pointer">
-                            ✕ בטל חדר פרטי
+                            ✕ צא וסגור חדר
                         </button>
                     </div>
                 </div>
@@ -1663,10 +1682,13 @@
             channel: typeof BroadcastChannel !== "undefined" ? new BroadcastChannel("htc_pvp_live_v5") : null,
             peer: null,
             conn: null,
+            conns: [],
             roomCode: null,
             peerId: "p_" + Math.random().toString(36).slice(2, 8),
             isLivePeer: false,
+            isHost: false,
             onMsgCallback: null,
+            onHostStatusCb: null,
 
             init(onMessage) {
                 this.onMsgCallback = onMessage;
@@ -1674,10 +1696,23 @@
                     this.channel.onmessage = (ev) => {
                         const data = ev.data;
                         if (!data || data.sender === this.peerId) return;
-                        if (this.roomCode && data.roomCode === this.roomCode) {
+                        if (data.type === "quick_seek" || (this.roomCode && data.roomCode === this.roomCode)) {
                             if (this.onMsgCallback) this.onMsgCallback(data);
                         }
                     };
+                }
+                if (typeof document !== "undefined" && typeof document.addEventListener === "function" && !this._visBound) {
+                    this._visBound = true;
+                    document.addEventListener("visibilitychange", () => {
+                        // Keep room alive when user switches to WhatsApp app and comes back!
+                        if (!document.hidden && this.roomCode) {
+                            if (this.peer && this.peer.disconnected && !this.peer.destroyed) {
+                                try { this.peer.reconnect(); } catch (e) {}
+                            } else if (this.isHost && (!this.peer || this.peer.destroyed)) {
+                                this.hostRoom(this.roomCode, this.onHostStatusCb, true);
+                            }
+                        }
+                    });
                 }
             },
 
@@ -1685,6 +1720,10 @@
                 if (this.conn) {
                     try { this.conn.close(); } catch (e) {}
                     this.conn = null;
+                }
+                if (this.conns && this.conns.length) {
+                    this.conns.forEach(c => { try { c.close(); } catch (e) {} });
+                    this.conns = [];
                 }
                 if (this.peer) {
                     try { this.peer.destroy(); } catch (e) {}
@@ -1695,12 +1734,16 @@
 
             closeRoom() {
                 this.roomCode = null;
+                this.isHost = false;
+                this.onHostStatusCb = null;
                 this.cleanupPeer();
             },
 
-            hostRoom(code, onStatus) {
-                this.cleanupPeer();
+            hostRoom(code, onStatus, preserveConns = false) {
+                if (!preserveConns) this.cleanupPeer();
                 this.roomCode = code;
+                this.isHost = true;
+                this.onHostStatusCb = onStatus || this.onHostStatusCb;
                 if (typeof Peer === "undefined") {
                     if (onStatus) onStatus("local_only");
                     return;
@@ -1711,6 +1754,7 @@
                         if (onStatus) onStatus("ready");
                     });
                     this.peer.on("connection", (conn) => {
+                        if (!this.conns.includes(conn)) this.conns.push(conn);
                         this.conn = conn;
                         this.bindDataConn(conn);
                     });
@@ -1726,6 +1770,7 @@
             joinRoom(code, guestInfo, onResult) {
                 this.cleanupPeer();
                 this.roomCode = code;
+                this.isHost = false;
                 let resolved = false;
 
                 const finish = (ok, reason) => {
@@ -1779,24 +1824,39 @@
                 });
                 conn.on("data", (data) => {
                     if (!data || data.sender === this.peerId) return;
+                    // Host relays WebRTC packets from one guest to all other guests (up to 5 players)
+                    if (this.isHost && this.conns.length > 1) {
+                        for (const c of this.conns) {
+                            if (c !== conn && c.open) {
+                                try { c.send(data); } catch (e) {}
+                            }
+                        }
+                    }
                     if (this.onMsgCallback) this.onMsgCallback(data);
                 });
                 conn.on("close", () => {
+                    this.conns = this.conns.filter(c => c !== conn);
                     if (this.isLivePeer && this.onMsgCallback) {
-                        this.onMsgCallback({ type: "peer_disconnected", roomCode: this.roomCode });
+                        this.onMsgCallback({ type: "peer_disconnected", roomCode: this.roomCode, sender: conn._remotePeerId || null });
                     }
                 });
             },
 
             send(type, payload = {}) {
-                if (!this.roomCode) return;
+                if (!this.roomCode && type !== "quick_seek") return;
                 const packet = {
                     sender: this.peerId,
                     roomCode: this.roomCode,
                     type,
                     ...payload
                 };
-                if (this.conn && this.conn.open) {
+                if (this.isHost && this.conns.length) {
+                    for (const c of this.conns) {
+                        if (c && c.open) {
+                            try { c.send(packet); } catch (e) {}
+                        }
+                    }
+                } else if (this.conn && this.conn.open) {
                     try { this.conn.send(packet); } catch (e) {}
                 }
                 if (this.channel) {
@@ -1842,6 +1902,7 @@
                 this.activeEvent = { type: null, timer: 0 };
                 this.nextMilestoneFloor = 50;
 
+                this.peers = new Map();
                 this.opponent = {
                     active: false,
                     isHuman: false,
@@ -1858,6 +1919,11 @@
                 this.keys = { left: false, right: false, analogX: 0, jumpHeld: false, jumpBuffer: 0 };
                 this.reviveUsed = false;
                 this.doubleCoinsClaimed = false;
+            }
+
+            getAllRivals() {
+                if (this.peers && this.peers.size > 0) return Array.from(this.peers.values());
+                return this.opponent && this.opponent.active ? [this.opponent] : [];
             }
 
             createDefaultPlayer() {
@@ -1974,13 +2040,31 @@
                     renderer3D.clearWorldMeshes();
                 }
 
+                this.peers = new Map();
                 if (this.isPvP) {
+                    if (Array.isArray(options.peers) && options.peers.length > 0) {
+                        options.peers.forEach((rp, idx) => {
+                            if (rp.id === LivePvPBus.peerId) return;
+                            this.peers.set(rp.id, {
+                                id: rp.id,
+                                active: true,
+                                isHuman: true,
+                                name: rp.name || ("Friend_" + (idx + 1)),
+                                heroId: rp.heroId || "bubble_djinn",
+                                x: WORLD_CONFIG.logicalWidth / 2 + 25 + idx * 14,
+                                y: WORLD_CONFIG.logicalHeight - 155,
+                                floor: 1,
+                                alive: true
+                            });
+                        });
+                    }
+                    const firstPeer = Array.from(this.peers.values())[0];
                     const botHero = HERO_ROSTER[Math.floor(Math.random() * HERO_ROSTER.length)];
                     this.opponent = {
                         active: true,
-                        isHuman: !!options.isHumanPeer,
-                        name: options.oppName || "SkyRival_" + Math.floor(10 + Math.random() * 89),
-                        heroId: options.oppHeroId || botHero.id,
+                        isHuman: !!options.isHumanPeer || this.peers.size > 0,
+                        name: firstPeer ? firstPeer.name : (options.oppName || "SkyRival_" + Math.floor(10 + Math.random() * 89)),
+                        heroId: firstPeer ? firstPeer.heroId : (options.oppHeroId || botHero.id),
                         x: WORLD_CONFIG.logicalWidth / 2 + 35,
                         y: WORLD_CONFIG.logicalHeight - 155,
                         floor: 1,
@@ -3532,19 +3616,22 @@
                     ctx.textBaseline = "alphabetic";
                 }
 
-                // PvP Opponent
-                if (eng.isPvP && eng.opponent.active && eng.opponent.alive) {
-                    const oppHero = HERO_ROSTER.find(h => h.id === eng.opponent.heroId) || HERO_ROSTER[1];
-                    const oppSprite = this.getHeroSprite(oppHero);
-                    ctx.save();
-                    ctx.globalAlpha = 0.6;
-                    ctx.translate(eng.opponent.x + 20, eng.opponent.y + 48);
-                    ctx.drawImage(oppSprite, -52, -92);
-                    ctx.fillStyle = "#e879f9";
-                    ctx.font = "bold 10px Rubik";
-                    ctx.textAlign = "center";
-                    ctx.fillText(`${eng.opponent.name} (${Math.floor(eng.opponent.floor)})`, 0, -58);
-                    ctx.restore();
+                // PvP Rivals (Supports up to 5 players in a room!)
+                if (eng.isPvP) {
+                    for (const rival of eng.getAllRivals()) {
+                        if (!rival.alive) continue;
+                        const oppHero = HERO_ROSTER.find(h => h.id === rival.heroId) || HERO_ROSTER[1];
+                        const oppSprite = this.getHeroSprite(oppHero);
+                        ctx.save();
+                        ctx.globalAlpha = 0.62;
+                        ctx.translate(rival.x + 20, rival.y + 48);
+                        ctx.drawImage(oppSprite, -52, -92);
+                        ctx.fillStyle = "#e879f9";
+                        ctx.font = "bold 10px Rubik";
+                        ctx.textAlign = "center";
+                        ctx.fillText(`${rival.name} (${Math.floor(rival.floor)})`, 0, -58);
+                        ctx.restore();
+                    }
                 }
 
                 // Hero Afterimage Trail
@@ -4733,31 +4820,40 @@
                     }
                 }
 
-                // PvP Opponent 3D
-                if (eng.isPvP && eng.opponent.active && eng.opponent.alive) {
-                    if (!this.oppMesh || this.oppHeroId !== eng.opponent.heroId) {
-                        if (this.oppMesh) this.scene.remove(this.oppMesh);
-                        const oppHero = HERO_ROSTER.find(h => h.id === eng.opponent.heroId) || HERO_ROSTER[1];
-                        this.oppMesh = ProceduralHero3DBuilder.build(oppHero);
-                        this.oppHeroId = oppHero.id;
-                        this.oppMesh.traverse(child => {
+                // PvP Rivals 3D (Supports up to 5 players in a room!)
+                if (!this.peerMeshes) this.peerMeshes = new Map();
+                const activeRivals = eng.isPvP ? eng.getAllRivals().filter(r => r.alive) : [];
+                const activeIds = new Set(activeRivals.map((r, idx) => r.id || `opp_${idx}`));
+                for (const [rid, entry] of this.peerMeshes.entries()) {
+                    if (!activeIds.has(rid)) {
+                        this.scene.remove(entry.mesh);
+                        this.peerMeshes.delete(rid);
+                    }
+                }
+                activeRivals.forEach((rival, idx) => {
+                    const rid = rival.id || `opp_${idx}`;
+                    let entry = this.peerMeshes.get(rid);
+                    if (!entry || entry.heroId !== rival.heroId) {
+                        if (entry) this.scene.remove(entry.mesh);
+                        const oppHero = HERO_ROSTER.find(h => h.id === rival.heroId) || HERO_ROSTER[1];
+                        const mesh = ProceduralHero3DBuilder.build(oppHero);
+                        mesh.traverse(child => {
                             if (child.isMesh && child.material) {
                                 child.material = child.material.clone();
                                 child.material.transparent = true;
                                 child.material.opacity = 0.50;
                             }
                         });
-                        this.scene.add(this.oppMesh);
+                        this.scene.add(mesh);
+                        entry = { mesh, heroId: oppHero.id };
+                        this.peerMeshes.set(rid, entry);
                     }
-                    this.oppMesh.position.set(
-                        this.to3DX(eng.opponent.x, 40),
-                        this.to3DY(eng.opponent.y + 48),
-                        -0.6
+                    entry.mesh.position.set(
+                        this.to3DX(rival.x, 40),
+                        this.to3DY(rival.y + 48),
+                        -0.6 - idx * 0.25
                     );
-                } else if (this.oppMesh) {
-                    this.scene.remove(this.oppMesh);
-                    this.oppMesh = null;
-                }
+                });
 
                 // Lava / Cryo Wave 3D (Hidden in Zen Mode)
                 if (eng.maxFloor >= 2 && eng.gameMode !== "zen") {
@@ -4874,6 +4970,12 @@
                         const clean = inviteCode.trim().toUpperCase();
                         document.getElementById("join-room-input").value = clean;
                         document.getElementById("pvp-modal").classList.remove("hidden");
+                        // Auto-join directly into friend's room when opened from WhatsApp invite link
+                        setTimeout(() => {
+                            if (!LivePvPBus.isLivePeer && !document.getElementById("pvp-modal").classList.contains("hidden")) {
+                                document.getElementById("btn-join-room")?.click();
+                            }
+                        }, 350);
                     }
                 } catch (e) {}
             },
@@ -5084,9 +5186,16 @@
 
                 if (game.isPvP) {
                     document.getElementById("pvp-hud").classList.remove("hidden");
-                    document.getElementById("pvp-opp-name").textContent = game.opponent.name + (game.opponent.isHuman ? " (חי)" : "");
+                    const rivals = game.getAllRivals();
+                    const aliveRivals = rivals.filter(r => r.alive);
+                    const topRival = rivals.slice().sort((a, b) => (b.floor || 1) - (a.floor || 1))[0] || game.opponent;
+                    if (rivals.length > 1) {
+                        document.getElementById("pvp-opp-name").textContent = `${topRival.name} • ${aliveRivals.length + 1}/${rivals.length + 1} חיים`;
+                    } else {
+                        document.getElementById("pvp-opp-name").textContent = topRival.name + (topRival.isHuman ? " (חי)" : "");
+                    }
                     document.getElementById("pvp-pot-label").textContent = "120";
-                    const diff = game.maxFloor - Math.floor(game.opponent.floor);
+                    const diff = game.maxFloor - Math.floor(topRival.floor || 1);
                     const badge = document.getElementById("pvp-diff-badge");
                     if (diff > 0) {
                         badge.textContent = `מוביל +${diff} ⬆️`;
@@ -5162,6 +5271,9 @@
 
             startRun(options = {}) {
                 SoundEngine.init();
+                this.pvpPostMatch = { active: false, localReady: false, remoteReady: false, isHuman: false, oppName: "", oppHeroId: "bubble_djinn" };
+                document.getElementById("pvp-gameover-actions")?.classList.add("hidden");
+                document.getElementById("start-btn")?.classList.remove("hidden");
                 const st = SaveManager.state;
                 const wantHeadstart = !options.isPvP && document.getElementById("headstart-toggle")?.checked;
                 let useHeadstart = false;
@@ -5270,11 +5382,89 @@
                     dblBtn.classList.add("hidden");
                 }
 
-                document.getElementById("menu-title").textContent = speedrunCompleted ? "🏆 100 FLOORS CLEAR!" : "GAME OVER";
-                document.getElementById("start-btn").textContent = "▶ שחק שוב (Space)";
+                document.getElementById("menu-title").textContent = game.isPvP
+                    ? (pvpWon ? "🏆 VICTORY (1v1)" : "💀 DEFEAT (1v1)")
+                    : (speedrunCompleted ? "🏆 100 FLOORS CLEAR!" : "GAME OVER");
+
+                const startBtn = document.getElementById("start-btn");
+                const pvpActions = document.getElementById("pvp-gameover-actions");
+                if (game.isPvP) {
+                    this.pvpPostMatch = {
+                        active: true,
+                        localReady: false,
+                        remoteReady: false,
+                        isHuman: !!game.opponent.isHuman,
+                        oppName: game.opponent.name || "יריב",
+                        oppHeroId: game.opponent.heroId || "bubble_djinn"
+                    };
+                    if (startBtn) startBtn.classList.add("hidden");
+                    if (pvpActions) pvpActions.classList.remove("hidden");
+                    const rematchBtn = document.getElementById("btn-pvp-rematch");
+                    if (rematchBtn) {
+                        rematchBtn.disabled = false;
+                        rematchBtn.textContent = "⚔️ קרב חוזר";
+                    }
+                    const statusEl = document.getElementById("pvp-rematch-status");
+                    if (statusEl) {
+                        statusEl.textContent = `בחר: קרב חוזר מול ${this.pvpPostMatch.oppName} או חזרה למסך הראשי`;
+                    }
+                } else {
+                    this.pvpPostMatch = { active: false, localReady: false, remoteReady: false, isHuman: false, oppName: "", oppHeroId: "bubble_djinn" };
+                    if (pvpActions) pvpActions.classList.add("hidden");
+                    if (startBtn) {
+                        startBtn.classList.remove("hidden");
+                        startBtn.textContent = "▶ שחק שוב (Space)";
+                    }
+                }
+
                 const menuOverlay = document.getElementById("menu-overlay");
                 menuOverlay.classList.remove("hidden");
                 menuOverlay.scrollTop = 0;
+            },
+
+            exitPvPToMainMenu(reasonMsg = null, notifyPeer = true) {
+                if (notifyPeer && LivePvPBus.isLivePeer) {
+                    LivePvPBus.send("rematch_exit", { name: SaveManager.state.user.name });
+                }
+                LivePvPBus.closeRoom();
+                game.isPvP = false;
+                game.state = "MENU";
+                this.pvpPostMatch = { active: false, localReady: false, remoteReady: false, isHuman: false, oppName: "", oppHeroId: "bubble_djinn" };
+                document.getElementById("pvp-gameover-actions")?.classList.add("hidden");
+                document.getElementById("final-stats")?.classList.add("hidden");
+                document.getElementById("pvp-result-banner")?.classList.add("hidden");
+                const startBtn = document.getElementById("start-btn");
+                if (startBtn) {
+                    startBtn.classList.remove("hidden");
+                    startBtn.textContent = "▶ התחל לטפס (Space)";
+                }
+                document.getElementById("menu-title").textContent = "HERO TOWER CLIMB";
+                this.updateHUD();
+                if (reasonMsg) this.showPopup(reasonMsg, "#f59e0b");
+            },
+
+            tryLaunchHumanRematch() {
+                const pm = this.pvpPostMatch;
+                if (!pm || !pm.active || !pm.isHuman || !pm.localReady || !pm.remoteReady) return;
+                if (LivePvPBus.isHost) {
+                    const seed = Math.floor(Math.random() * 899999) + 100000;
+                    LivePvPBus.send("rematch_start", {
+                        seed,
+                        hostName: SaveManager.state.user.name,
+                        hostHero: game.getHero().id
+                    });
+                    SaveManager.state.coins = Math.max(0, SaveManager.state.coins - 50);
+                    SaveManager.save();
+                    this.syncAllCurrencyDisplays(true);
+                    this.showPopup("⚔️ שניכם אישרתם! קרב חוזר מתחיל!", "#4ade80");
+                    this.startRun({
+                        isPvP: true,
+                        seed,
+                        oppName: pm.oppName,
+                        oppHeroId: pm.oppHeroId,
+                        isHumanPeer: true
+                    });
+                }
             },
 
             // --- SHOP & 3D/2D INTERACTIVE INSPECTOR ---
@@ -5951,39 +6141,166 @@
                 document.getElementById("parity-modal").classList.remove("hidden");
             },
 
+            renderRoomLobbyRoster() {
+                const listEl = document.getElementById("room-players-list");
+                const startBtn = document.getElementById("btn-start-room-match");
+                const statusEl = document.getElementById("room-status-text");
+                const roster = this.roomRoster || [];
+                if (listEl) {
+                    listEl.innerHTML = roster.map((pl, i) => {
+                        const isMe = pl.id === LivePvPBus.peerId;
+                        const hero = HERO_ROSTER.find(h => h.id === pl.heroId) || HERO_ROSTER[0];
+                        return `<div class="flex items-center justify-between px-2 py-1 rounded bg-slate-900/90 border border-slate-800">
+                            <span class="font-bold text-white">${i + 1}. ${pl.name} ${pl.isHost ? "👑" : ""} ${isMe ? "<span class='text-cyan-300'>(אתה)</span>" : ""}</span>
+                            <span class="text-[10px] text-amber-300">${hero.name}</span>
+                        </div>`;
+                    }).join("");
+                }
+                if (startBtn) {
+                    if (LivePvPBus.isHost) {
+                        startBtn.classList.remove("hidden");
+                        startBtn.disabled = roster.length < 2;
+                        startBtn.textContent = roster.length < 2
+                            ? `🚀 התחל משחק לכולם (${roster.length}/5 - ממתין לחבר...)`
+                            : `🚀 התחל משחק לכולם! (${roster.length}/5 שחקנים)`;
+                    } else {
+                        startBtn.classList.add("hidden");
+                    }
+                }
+                if (statusEl) {
+                    if (LivePvPBus.isHost) {
+                        statusEl.textContent = roster.length < 2
+                            ? "⏳ החדר פתוח! שלח קוד או קישור לעד 4 חברים..."
+                            : `✅ ${roster.length}/5 שחקנים מחוברים! לחץ 'התחל משחק לכולם' כשתהיה מוכן`;
+                    } else {
+                        statusEl.textContent = `✅ התחברת לחדר (${roster.length}/5)! ממתין למארח שיתחיל את המשחק...`;
+                    }
+                }
+            },
+
             setupLivePvPListeners() {
+                this.roomRoster = [];
                 LivePvPBus.init(msg => {
-                    if (msg.type === "join_request" && !document.getElementById("pvp-modal").classList.contains("hidden") && !LivePvPBus.isLivePeer) {
+                    if (msg.type === "quick_seek" && this.quickMatchSearching && !LivePvPBus.isLivePeer) {
+                        // Two human players searching simultaneously in Quick Match!
+                        if (this.quickMatchTimer) { clearInterval(this.quickMatchTimer); this.quickMatchTimer = null; }
+                        this.quickMatchSearching = false;
+                        const qBtn = document.getElementById("btn-quick-match");
+                        if (qBtn) qBtn.textContent = "⚡ קרב מהיר אונליין (חיפוש יריב 10 שנ')";
+                        const isHostPick = LivePvPBus.peerId > msg.sender;
+                        const code = "QM" + String(Math.abs((LivePvPBus.peerId + msg.sender).split("").reduce((a, c) => a + c.charCodeAt(0), 0)) % 90 + 10);
+                        LivePvPBus.roomCode = code;
+                        LivePvPBus.isHost = isHostPick;
                         LivePvPBus.isLivePeer = true;
-                        const seed = Math.floor(Math.random() * 899999) + 100000;
-                        LivePvPBus.send("match_start", { seed, hostName: SaveManager.state.user.name, hostHero: game.getHero().id });
+                        const seed = isHostPick ? (Math.floor(Math.random() * 899999) + 100000) : msg.seed;
                         SaveManager.state.coins = Math.max(0, SaveManager.state.coins - 50);
                         SaveManager.save();
                         this.syncAllCurrencyDisplays(true);
-                        this.showPopup(`⚔️ ${msg.guestName} התחבר! הקרב מתחיל!`, "#4ade80");
-                        this.startRun({ isPvP: true, seed, oppName: msg.guestName, oppHeroId: msg.guestHero, isHumanPeer: true });
-                    } else if (msg.type === "match_start" && !LivePvPBus.isLivePeer) {
+                        this.showPopup(`⚡ נמצא יריב אמיתי: ${msg.name}!`, "#4ade80");
+                        this.startRun({ isPvP: true, seed, oppName: msg.name, oppHeroId: msg.heroId, isHumanPeer: true });
+                    } else if (msg.type === "join_request" && LivePvPBus.isHost && LivePvPBus.roomCode) {
+                        if (!this.roomRoster.length) {
+                            this.roomRoster = [{ id: LivePvPBus.peerId, name: SaveManager.state.user.name, heroId: game.getHero().id, isHost: true }];
+                        }
+                        if (this.roomRoster.length >= 5 && !this.roomRoster.some(p => p.id === msg.sender)) {
+                            LivePvPBus.send("room_full", { targetId: msg.sender });
+                            return;
+                        }
                         LivePvPBus.isLivePeer = true;
+                        if (!this.roomRoster.some(p => p.id === msg.sender)) {
+                            this.roomRoster.push({ id: msg.sender, name: msg.guestName || "חבר", heroId: msg.guestHero || "bubble_djinn", isHost: false });
+                            this.showPopup(`🎉 ${msg.guestName || "חבר"} הצטרף לחדר! (${this.roomRoster.length}/5)`, "#4ade80");
+                        }
+                        LivePvPBus.send("room_roster", { players: this.roomRoster });
+                        this.renderRoomLobbyRoster();
+                    } else if (msg.type === "room_full" && msg.targetId === LivePvPBus.peerId) {
+                        LivePvPBus.closeRoom();
+                        const fb = document.getElementById("join-room-feedback");
+                        if (fb) {
+                            fb.textContent = "⚠️ החדר מלא (מקסימום 5 שחקנים).";
+                            fb.classList.remove("hidden");
+                        }
+                    } else if (msg.type === "room_roster" && !LivePvPBus.isHost) {
+                        LivePvPBus.isLivePeer = true;
+                        this.roomRoster = msg.players || [];
+                        document.getElementById("room-code-display").textContent = LivePvPBus.roomCode || "";
+                        document.getElementById("room-create-area").classList.add("hidden");
+                        document.getElementById("room-active-area").classList.remove("hidden");
+                        this.renderRoomLobbyRoster();
+                    } else if (msg.type === "match_start") {
+                        LivePvPBus.isLivePeer = true;
+                        if (Array.isArray(msg.players)) this.roomRoster = msg.players;
                         SaveManager.state.coins = Math.max(0, SaveManager.state.coins - 50);
                         SaveManager.save();
                         this.syncAllCurrencyDisplays(true);
-                        this.showPopup(`⚔️ התחברת אל ${msg.hostName}! הקרב מתחיל!`, "#4ade80");
-                        this.startRun({ isPvP: true, seed: msg.seed, oppName: msg.hostName, oppHeroId: msg.hostHero, isHumanPeer: true });
-                    } else if (msg.type === "state_sync" && game.isPvP && game.opponent.isHuman) {
-                        game.opponent.x = msg.x;
-                        game.opponent.y = msg.y;
-                        game.opponent.floor = msg.floor;
-                        game.opponent.heroId = msg.heroId;
+                        const peersList = Array.isArray(msg.players) ? msg.players : [{ id: msg.sender, name: msg.hostName, heroId: msg.hostHero }];
+                        this.showPopup(`⚔️ הקרב התחיל עם ${peersList.length} שחקנים!`, "#4ade80");
+                        this.startRun({ isPvP: true, seed: msg.seed, oppName: msg.hostName, oppHeroId: msg.hostHero, isHumanPeer: true, peers: peersList });
+                    } else if (msg.type === "state_sync" && game.isPvP) {
+                        const rival = game.peers?.get(msg.sender);
+                        if (rival) {
+                            rival.x = msg.x;
+                            rival.y = msg.y;
+                            rival.floor = msg.floor;
+                            rival.heroId = msg.heroId;
+                        }
+                        if (game.opponent.isHuman && (!game.peers || game.peers.size <= 1)) {
+                            game.opponent.x = msg.x;
+                            game.opponent.y = msg.y;
+                            game.opponent.floor = msg.floor;
+                            game.opponent.heroId = msg.heroId;
+                        }
                         this.updateHUD();
                     } else if (msg.type === "attack" && game.state === "PLAYING" && game.isPvP) {
                         game.handleIncomingAttack();
                     } else if (msg.type === "player_died" && game.state === "PLAYING" && game.isPvP) {
-                        game.opponent.alive = false;
-                        game.triggerGameOver(true);
-                    } else if (msg.type === "peer_disconnected" && game.state === "PLAYING" && game.isPvP && game.opponent.isHuman) {
-                        this.showPopup("🏆 היריב התנתק – ניצחת בקרב!", "#4ade80");
-                        game.opponent.alive = false;
-                        game.triggerGameOver(true);
+                        const rival = game.peers?.get(msg.sender);
+                        if (rival) {
+                            rival.alive = false;
+                            this.showPopup(`💀 ${rival.name} נפל בקומה ${msg.floor || "?"}!`, "#f59e0b");
+                        }
+                        const anyAlive = game.peers && game.peers.size > 0
+                            ? Array.from(game.peers.values()).some(r => r.alive)
+                            : false;
+                        if (!anyAlive) {
+                            game.opponent.alive = false;
+                            game.triggerGameOver(true);
+                        } else {
+                            this.updateHUD();
+                        }
+                    } else if (msg.type === "rematch_ready" && this.pvpPostMatch && this.pvpPostMatch.active && this.pvpPostMatch.isHuman) {
+                        this.pvpPostMatch.remoteReady = true;
+                        if (msg.heroId) this.pvpPostMatch.oppHeroId = msg.heroId;
+                        if (!this.pvpPostMatch.localReady) {
+                            const statusEl = document.getElementById("pvp-rematch-status");
+                            if (statusEl) {
+                                statusEl.textContent = `🔥 ${msg.name || this.pvpPostMatch.oppName} רוצה קרב חוזר! לחץ על ⚔️ קרב חוזר לאישור`;
+                            }
+                            this.showPopup("⚔️ היריב מוכן לקרב חוזר!", "#c084fc");
+                        }
+                        this.tryLaunchHumanRematch();
+                    } else if (msg.type === "rematch_start" && this.pvpPostMatch && this.pvpPostMatch.active && this.pvpPostMatch.isHuman) {
+                        SaveManager.state.coins = Math.max(0, SaveManager.state.coins - 50);
+                        SaveManager.save();
+                        this.syncAllCurrencyDisplays(true);
+                        this.showPopup("⚔️ קרב חוזר מתחיל!", "#4ade80");
+                        this.startRun({
+                            isPvP: true,
+                            seed: msg.seed,
+                            oppName: msg.hostName || this.pvpPostMatch.oppName,
+                            oppHeroId: msg.hostHero || this.pvpPostMatch.oppHeroId,
+                            isHumanPeer: true
+                        });
+                    } else if (msg.type === "rematch_exit" && (this.pvpPostMatch?.active || game.isPvP)) {
+                        this.exitPvPToMainMenu("🚪 היריב יצא מהקרב – חזרת למסך הראשי", false);
+                    } else if (msg.type === "peer_disconnected" && game.isPvP && game.opponent.isHuman) {
+                        if (game.state === "PLAYING") {
+                            this.showPopup("🏆 היריב התנתק – ניצחת בקרב!", "#4ade80");
+                            game.opponent.alive = false;
+                            game.triggerGameOver(true);
+                        } else if (this.pvpPostMatch?.active) {
+                            this.exitPvPToMainMenu("🚪 היריב התנתק – חזרת למסך הראשי", false);
+                        }
                     }
                 });
             },
@@ -6037,6 +6354,55 @@
                 };
 
                 document.getElementById("start-btn").onclick = () => this.startRun({ isPvP: false });
+
+                // 1v1 PvP Post-Match Rematch & Exit Handlers
+                document.getElementById("btn-pvp-rematch").onclick = () => {
+                    const pm = this.pvpPostMatch;
+                    if (!pm || !pm.active) return;
+                    if (SaveManager.state.coins < 50) {
+                        this.showPopup("נדרשים 50 מטבעות לקרב חוזר!", "#f43f5e");
+                        return;
+                    }
+                    const btn = document.getElementById("btn-pvp-rematch");
+                    const statusEl = document.getElementById("pvp-rematch-status");
+                    if (!pm.isHuman) {
+                        btn.disabled = true;
+                        btn.textContent = "⏳ ממתין ליריב...";
+                        if (statusEl) statusEl.textContent = "⏳ ממתין לאישור היריב לקרב חוזר...";
+                        setTimeout(() => {
+                            if (!this.pvpPostMatch?.active) return;
+                            SaveManager.state.coins = Math.max(0, SaveManager.state.coins - 50);
+                            SaveManager.save();
+                            this.syncAllCurrencyDisplays(true);
+                            this.startRun({
+                                isPvP: true,
+                                seed: Math.floor(Math.random() * 999999),
+                                oppName: pm.oppName,
+                                oppHeroId: pm.oppHeroId,
+                                isHumanPeer: false
+                            });
+                        }, 850);
+                        return;
+                    }
+                    if (pm.localReady) return;
+                    pm.localReady = true;
+                    btn.disabled = true;
+                    btn.textContent = "⏳ ממתין ליריב...";
+                    if (statusEl) {
+                        statusEl.textContent = pm.remoteReady
+                            ? "⚔️ שניכם אישרתם! מתחיל קרב חוזר..."
+                            : `⏳ אישרת קרב חוזר! ממתין ש-${pm.oppName} יאשר...`;
+                    }
+                    LivePvPBus.send("rematch_ready", {
+                        heroId: game.getHero().id,
+                        name: SaveManager.state.user.name
+                    });
+                    this.tryLaunchHumanRematch();
+                };
+
+                document.getElementById("btn-pvp-exit-menu").onclick = () => {
+                    this.exitPvPToMainMenu("🏠 חזרת למסך הראשי", true);
+                };
 
                 // Game Over Monetization Buttons
                 document.getElementById("revive-btn").onclick = () => {
@@ -6374,28 +6740,41 @@
                     };
                 }
 
-                // PvP Modal & Matchmaking (Quick Match vs 100% Real-Friend Private Rooms!)
+                // PvP Modal & Matchmaking (10s Online Quick Match vs 5-Player Friend Rooms!)
+                const cancelQuickMatch = () => {
+                    if (this.quickMatchTimer) {
+                        clearInterval(this.quickMatchTimer);
+                        this.quickMatchTimer = null;
+                    }
+                    this.quickMatchSearching = false;
+                    const qBtn = document.getElementById("btn-quick-match");
+                    if (qBtn) qBtn.textContent = "⚡ קרב מהיר אונליין (חיפוש יריב 10 שנ')";
+                };
+
                 const resetRoomUI = () => {
+                    cancelQuickMatch();
                     LivePvPBus.closeRoom();
+                    this.roomRoster = [];
                     document.getElementById("room-active-area").classList.add("hidden");
                     document.getElementById("room-create-area").classList.remove("hidden");
+                    document.getElementById("btn-start-room-match")?.classList.add("hidden");
                     const fb = document.getElementById("join-room-feedback");
                     if (fb) fb.classList.add("hidden");
                     const joinBtn = document.getElementById("btn-join-room");
                     if (joinBtn) {
                         joinBtn.disabled = false;
-                        joinBtn.textContent = "הצטרף לחבר";
+                        joinBtn.textContent = "הצטרף לחדר";
                     }
                 };
 
                 document.getElementById("btn-open-pvp").onclick = () => {
-                    resetRoomUI();
+                    if (!LivePvPBus.roomCode) resetRoomUI();
                     const lowCoins = SaveManager.state.coins < 50;
                     document.getElementById("btn-pvp-free-ticket").classList.toggle("hidden", !lowCoins);
                     document.getElementById("pvp-modal").classList.remove("hidden");
                 };
                 document.getElementById("close-pvp-btn").onclick = () => {
-                    resetRoomUI();
+                    cancelQuickMatch();
                     document.getElementById("pvp-modal").classList.add("hidden");
                 };
                 document.getElementById("btn-cancel-room").onclick = () => {
@@ -6427,60 +6806,102 @@
                 };
 
                 document.getElementById("btn-quick-match").onclick = () => {
+                    const btn = document.getElementById("btn-quick-match");
+                    if (this.quickMatchSearching) {
+                        cancelQuickMatch();
+                        this.showPopup("חיפוש היריב בוטל", "#94a3b8");
+                        return;
+                    }
                     if (SaveManager.state.coins < 50) {
                         this.showPopup("נדרשים 50 מטבעות לכניסה!", "#f43f5e");
                         return;
                     }
                     resetRoomUI();
-                    const btn = document.getElementById("btn-quick-match");
-                    btn.textContent = "🔍 מחפש יריב אונליין...";
-                    setTimeout(() => {
-                        btn.textContent = "⚡ קרב מהיר אונליין (חיפוש יריב אוטומטי)";
-                        launchPvPBattle(Math.floor(Math.random() * 999999), "ShadowRival_IL", false);
-                    }, 1200);
+                    this.quickMatchSearching = true;
+                    let secondsLeft = 10;
+                    const seekSeed = Math.floor(Math.random() * 899999) + 100000;
+                    btn.textContent = `🔍 מחפש יריבים אונליין... (${secondsLeft}s) [לחץ לביטול]`;
+                    LivePvPBus.send("quick_seek", { name: SaveManager.state.user.name, heroId: game.getHero().id, seed: seekSeed });
+
+                    this.quickMatchTimer = setInterval(() => {
+                        secondsLeft--;
+                        if (!this.quickMatchSearching) {
+                            cancelQuickMatch();
+                            return;
+                        }
+                        if (secondsLeft > 0) {
+                            btn.textContent = `🔍 מחפש יריבים אונליין... (${secondsLeft}s) [לחץ לביטול]`;
+                            LivePvPBus.send("quick_seek", { name: SaveManager.state.user.name, heroId: game.getHero().id, seed: seekSeed });
+                        } else {
+                            cancelQuickMatch();
+                            launchPvPBattle(Math.floor(Math.random() * 999999), "ShadowRival_IL", false);
+                        }
+                    }, 1000);
                 };
 
-                // PRIVATE ROOM HOST: Waits ONLY for a real human friend — NEVER spawns a bot!
+                // PRIVATE ROOM HOST (Up to 5 Friends!): Host chooses when to start!
                 document.getElementById("btn-create-room").onclick = () => {
                     if (SaveManager.state.coins < 50) {
                         this.showPopup("נדרשים 50 מטבעות כדי לפתוח חדר קרב!", "#f43f5e");
                         return;
                     }
+                    cancelQuickMatch();
                     const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
                     let code = "";
                     for (let i = 0; i < 4; i++) code += chars[Math.floor(Math.random() * chars.length)];
 
+                    this.roomRoster = [{ id: LivePvPBus.peerId, name: SaveManager.state.user.name, heroId: game.getHero().id, isHost: true }];
                     document.getElementById("room-code-display").textContent = code;
                     document.getElementById("room-create-area").classList.add("hidden");
                     document.getElementById("room-active-area").classList.remove("hidden");
-                    const statusEl = document.getElementById("room-status-text");
-                    statusEl.textContent = "🔄 פותח ערוץ חדר פרטי...";
 
-                    LivePvPBus.hostRoom(code, (status) => {
-                        if (status === "ready") {
-                            statusEl.textContent = "⏳ החדר פתוח! ממתין לחבר שיזין את הקוד (ללא בוטים)...";
-                        } else if (status === "local_only") {
-                            statusEl.textContent = "⏳ ממתין לחבר בלשונית מקבילה עם הקוד (ללא בוטים)...";
-                        } else {
-                            statusEl.textContent = "⏳ ממתין לחבר שיצטרף עם הקוד...";
-                        }
+                    LivePvPBus.hostRoom(code, () => {
+                        this.renderRoomLobbyRoster();
                     });
+                    this.renderRoomLobbyRoster();
+
+                    document.getElementById("btn-start-room-match").onclick = () => {
+                        if (!LivePvPBus.isHost || !this.roomRoster || this.roomRoster.length < 2) return;
+                        const seed = Math.floor(Math.random() * 899999) + 100000;
+                        LivePvPBus.send("match_start", {
+                            seed,
+                            hostName: SaveManager.state.user.name,
+                            hostHero: game.getHero().id,
+                            players: this.roomRoster
+                        });
+                        SaveManager.state.coins = Math.max(0, SaveManager.state.coins - 50);
+                        SaveManager.save();
+                        this.syncAllCurrencyDisplays(true);
+                        this.startRun({
+                            isPvP: true,
+                            seed,
+                            oppName: this.roomRoster[1]?.name || "חבר",
+                            oppHeroId: this.roomRoster[1]?.heroId || "bubble_djinn",
+                            isHumanPeer: true,
+                            peers: this.roomRoster
+                        });
+                    };
 
                     document.getElementById("btn-copy-code").onclick = () => {
                         navigator.clipboard?.writeText(code);
-                        this.showPopup("📋 הקוד הועתק! שלח לחבר", "#38bdf8");
+                        this.showPopup("📋 הקוד הועתק! שלח לחברים", "#38bdf8");
                     };
                     document.getElementById("btn-whatsapp-share").onclick = () => {
-                        let baseUrl = "";
+                        let inviteUrl = "";
                         try {
                             if (window.location.protocol.startsWith("http")) {
                                 const u = new URL(window.location.href);
                                 u.searchParams.set("room", code);
-                                baseUrl = "\nקישור ישיר לחדר: " + u.toString();
+                                inviteUrl = u.toString();
                             }
                         } catch (e) {}
-                        const msg = encodeURIComponent(`בוא לקרב 1v1 נגדי ב-Hero Tower Climb! ⚔️🦸\nקוד החדר הפרטי שלי: ${code}${baseUrl}`);
-                        window.open(`https://wa.me/?text=${msg}`, "_blank");
+                        const shareText = `בואו לקרב חברים (עד 5 שחקנים) ב-Hero Tower Climb! ⚔️🦸\nקוד החדר שלי: ${code}${inviteUrl ? "\nכניסה ישירה לחדר: " + inviteUrl : ""}`;
+                        // Native mobile share sheet keeps the browser tab & WebRTC room alive!
+                        if (navigator.share) {
+                            navigator.share({ title: "Hero Tower Climb – הזמנה לחדר", text: shareText, url: inviteUrl || undefined }).catch(() => {});
+                        } else {
+                            window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(shareText)}`, "_blank", "noopener,noreferrer");
+                        }
                     };
                 };
 
@@ -6536,7 +6957,11 @@
                     if (["ArrowRight", "KeyD"].includes(e.code)) game.keys.right = true;
                     if (["ArrowUp", "Space", "KeyW"].includes(e.code)) {
                         if ((game.state === "MENU" || game.state === "GAMEOVER") && !anyModalOpen()) {
-                            this.startRun({ isPvP: false });
+                            if (this.pvpPostMatch && this.pvpPostMatch.active) {
+                                document.getElementById("btn-pvp-rematch")?.click();
+                            } else {
+                                this.startRun({ isPvP: false });
+                            }
                         } else if (game.state === "PLAYING" && !game.keys.jumpHeld) {
                             game.keys.jumpHeld = true;
                             game.requestJump();
