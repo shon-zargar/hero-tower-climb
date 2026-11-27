@@ -1764,6 +1764,10 @@
                 this.platforms.push(basePlat);
                 this.player.groundedPlat = basePlat;
 
+                this.highestGeneratedFloor = 1;
+                this.nextFloorY = WORLD_CONFIG.logicalHeight - 206;
+                this.prevFloorCenterX = WORLD_CONFIG.logicalWidth / 2;
+
                 this.generateFloorsUpTo(130);
 
                 if (typeof renderer3D !== "undefined" && renderer3D) {
@@ -1791,10 +1795,9 @@
 
             generateFloorsUpTo(targetFloor) {
                 const hero = this.getHero();
-                const lastPlat = this.platforms[this.platforms.length - 1];
-                let startFloor = lastPlat ? lastPlat.floor + 1 : 2;
-                let currentY = lastPlat ? lastPlat.y - 106 : WORLD_CONFIG.logicalHeight - 206;
-                let prevCenterX = lastPlat ? lastPlat.x + lastPlat.width / 2 : WORLD_CONFIG.logicalWidth / 2;
+                const startFloor = (this.highestGeneratedFloor || 1) + 1;
+                let currentY = this.nextFloorY;
+                let prevCenterX = this.prevFloorCenterX;
 
                 for (let f = startFloor; f <= targetFloor; f++) {
                     const isMilestone = (f % 50 === 0);
@@ -1875,6 +1878,11 @@
                     }
 
                     currentY -= (104 + this.seededRandom() * 18);
+                }
+                if (targetFloor >= startFloor) {
+                    this.highestGeneratedFloor = targetFloor;
+                    this.nextFloorY = currentY;
+                    this.prevFloorCenterX = prevCenterX;
                 }
             }
 
@@ -1995,22 +2003,41 @@
                     }
                 }
                 if (hadJetpack && this.buffs.jetpack === 0) {
-                    // Safe upward glide & safety platform right beneath player when Jetpack ends!
+                    // Safe upward glide & convert nearest platform below player into a wide golden landing pad (no duplicate floors!)
                     p.vy = -420;
-                    const safeY = p.y + p.height + 28;
-                    this.platforms.push({
-                        x: Math.max(24, Math.min(WORLD_CONFIG.logicalWidth - 204, p.x - 70)),
-                        y: safeY,
-                        width: 180,
-                        height: 18,
-                        floor: this.maxFloor,
-                        type: "golden",
-                        vx: 0,
-                        conveyorSpeed: 0,
-                        cracking: false,
-                        crackTimer: 0,
-                        broken: false
-                    });
+                    const playerBottom = p.y + p.height;
+                    let nearestPlat = null;
+                    let bestDy = Infinity;
+                    for (const pl of this.platforms) {
+                        if (pl.broken) continue;
+                        const dy = pl.y - playerBottom;
+                        if (dy >= 0 && dy < 160 && dy < bestDy) {
+                            bestDy = dy;
+                            nearestPlat = pl;
+                        }
+                    }
+                    const safeX = Math.max(24, Math.min(WORLD_CONFIG.logicalWidth - 244, p.x - 90));
+                    if (nearestPlat) {
+                        nearestPlat.type = "golden";
+                        nearestPlat.vx = 0;
+                        nearestPlat.conveyorSpeed = 0;
+                        nearestPlat.width = Math.max(nearestPlat.width, 220);
+                        nearestPlat.x = safeX;
+                    } else {
+                        this.platforms.unshift({
+                            x: safeX,
+                            y: playerBottom + 32,
+                            width: 220,
+                            height: 18,
+                            floor: this.maxFloor,
+                            type: "golden",
+                            vx: 0,
+                            conveyorSpeed: 0,
+                            cracking: false,
+                            crackTimer: 0,
+                            broken: false
+                        });
+                    }
                 }
                 if (buffChanged) UIController.updatePowerupsHUD();
 
@@ -2268,9 +2295,8 @@
                 }
 
                 // Infinite Floor Generation Ahead
-                const highestFloor = this.platforms[this.platforms.length - 1].floor;
-                if (this.maxFloor + 65 > highestFloor) {
-                    this.generateFloorsUpTo(highestFloor + 85);
+                if (this.maxFloor + 65 > this.highestGeneratedFloor) {
+                    this.generateFloorsUpTo(this.highestGeneratedFloor + 85);
                 }
 
                 // Coin & Gem Collection + Magnet Upgrade
