@@ -725,6 +725,15 @@
                     </div>
                 </div>
 
+                <div class="flex gap-1.5 mb-3">
+                    <button id="btn-copy-logs" class="flex-1 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-amber-400/50 text-amber-300 font-bold text-[11px] cursor-pointer">
+                        📋 העתק דוח לוגים
+                    </button>
+                    <button id="btn-download-logs" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 font-bold text-[11px] cursor-pointer">
+                        💾 הורד .txt
+                    </button>
+                </div>
+
                 <button id="save-settings-btn" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 text-white font-extrabold text-xs cursor-pointer shadow-lg">
                     שמור וחזור למשחק
                 </button>
@@ -825,6 +834,63 @@
     </div>
 
     <script>
+        // =========================================================================
+        // 0. BUILT-IN DIAGNOSTICS & CRASH/EVENT LOGGER (DESKTOP & MOBILE EXPORT)
+        // =========================================================================
+        const DebugLogger = {
+            entries: [],
+            maxEntries: 150,
+            init() {
+                try {
+                    const saved = localStorage.getItem("htc_debug_logs_v1");
+                    if (saved) this.entries = JSON.parse(saved).slice(-60);
+                } catch (e) {}
+
+                const origErr = console.error.bind(console);
+                const origWarn = console.warn.bind(console);
+                console.error = (...args) => {
+                    this.log("ERROR", args.map(a => (a && a.stack) ? a.stack : String(a)).join(" "));
+                    origErr(...args);
+                };
+                console.warn = (...args) => {
+                    this.log("WARN", args.map(a => String(a)).join(" "));
+                    origWarn(...args);
+                };
+                window.addEventListener("error", (ev) => {
+                    this.log("UNCAUGHT", `${ev.message} (${ev.filename || "inline"}:${ev.lineno}:${ev.colno})`);
+                });
+                window.addEventListener("unhandledrejection", (ev) => {
+                    this.log("PROMISE_ERR", String(ev.reason && ev.reason.stack ? ev.reason.stack : ev.reason));
+                });
+                this.log("INFO", "Session started");
+            },
+            log(level, msg) {
+                const ts = new Date().toISOString().slice(11, 23);
+                this.entries.push(`[${ts}] [${level}] ${msg}`);
+                if (this.entries.length > this.maxEntries) {
+                    this.entries.splice(0, this.entries.length - this.maxEntries);
+                }
+                if (level === "ERROR" || level === "UNCAUGHT" || level === "PROMISE_ERR") {
+                    try { localStorage.setItem("htc_debug_logs_v1", JSON.stringify(this.entries.slice(-60))); } catch (e) {}
+                }
+            },
+            buildReport() {
+                const st = (typeof SaveManager !== "undefined") ? SaveManager.state : {};
+                const g = (typeof game !== "undefined") ? game : {};
+                const header = [
+                    "=== HERO TOWER CLIMB DIAGNOSTIC REPORT ===",
+                    `Time: ${new Date().toISOString()}`,
+                    `UA: ${navigator.userAgent || "unknown"}`,
+                    `Viewport: ${window.innerWidth || 0}x${window.innerHeight || 0} DPR:${window.devicePixelRatio || 1}`,
+                    `Mode: ${st.mode || "?"} | State: ${g.state || "?"} | Floor: ${g.maxFloor || 1} | Hero: ${st.selectedHeroId || "?"}`,
+                    `Coins: ${st.coins ?? "?"} | Gems: ${st.gems ?? "?"} | PvP: ${!!g.isPvP}`,
+                    "--- RECENT LOGS ---"
+                ];
+                return header.concat(this.entries).join("\n");
+            }
+        };
+        DebugLogger.init();
+
         // =========================================================================
         // 1. LAYER 1: WORLD CONFIG, 90 HEROES, UPGRADES, PASS & ECONOMY DATA
         // =========================================================================
@@ -1228,6 +1294,7 @@
                     gain.connect(this.ctx.destination);
                     osc.start(now);
                     osc.stop(now + duration);
+                    
                 } catch (e) {}
             },
 
@@ -5124,6 +5191,30 @@
                 };
                 document.getElementById("close-settings-btn").onclick = closeSettings;
                 document.getElementById("save-settings-btn").onclick = closeSettings;
+
+                document.getElementById("btn-copy-logs").onclick = () => {
+                    const report = DebugLogger.buildReport();
+                    if (navigator.clipboard && navigator.clipboard.writeText) {
+                        navigator.clipboard.writeText(report).then(() => {
+                            this.showPopup("📋 דוח הלוגים הועתק! הדבק אותו בצ'אט", "#4ade80");
+                        }).catch(() => {
+                            prompt("העתק את הלוגים מכאן:", report);
+                        });
+                    } else {
+                        prompt("העתק את הלוגים מכאן:", report);
+                    }
+                };
+                document.getElementById("btn-download-logs").onclick = () => {
+                    const report = DebugLogger.buildReport();
+                    const blob = new Blob([report], { type: "text/plain;charset=utf-8" });
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement("a");
+                    a.href = url;
+                    a.download = `hero-tower-logs-${Date.now()}.txt`;
+                    a.click();
+                    setTimeout(() => URL.revokeObjectURL(url), 1000);
+                    this.showPopup("💾 קובץ הלוגים ירד!", "#38bdf8");
+                };
 
                 const toggleTouchBtn = document.getElementById("toggle-touch-btn");
                 if (toggleTouchBtn) {
