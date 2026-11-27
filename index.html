@@ -147,6 +147,9 @@
         .scrollable-overlay input[type=range] {
             touch-action: pan-x !important;
         }
+        #menu-overlay.pvp-postmatch .home-only-section {
+            display: none !important;
+        }
         #shop-tabs, #shop-tabs * {
             touch-action: pan-x !important;
             -webkit-overflow-scrolling: touch;
@@ -321,7 +324,7 @@
             <div class="max-w-md w-full glass-panel p-2.5 sm:p-4 rounded-2xl border-2 border-pink-400 shadow-2xl relative my-auto shrink-0">
 
                 <!-- Top Auth + VIP Status Bar -->
-                <div class="flex items-center justify-between bg-slate-900/90 border border-slate-700/80 rounded-xl px-2.5 py-1.5 mb-2.5 text-xs">
+                <div class="home-only-section flex items-center justify-between bg-slate-900/90 border border-slate-700/80 rounded-xl px-2.5 py-1.5 mb-2.5 text-xs">
                     <div class="flex items-center gap-2">
                         <span id="auth-avatar" class="w-6 h-6 rounded-full bg-pink-600/30 border border-pink-400 flex items-center justify-center text-xs">👤</span>
                         <div class="text-right">
@@ -348,7 +351,7 @@
 
                 <!-- Title & Season Pass Mini-Progress -->
                 <h1 id="menu-title" class="arcade-font text-sm sm:text-lg text-pink-300 neon-glow mb-1">HERO TOWER CLIMB</h1>
-                <div class="flex items-center justify-center gap-1.5 mb-2.5 flex-wrap">
+                <div class="home-only-section flex items-center justify-center gap-1.5 mb-2.5 flex-wrap">
                     <span class="text-[10px] font-bold bg-gradient-to-r from-amber-500/20 to-pink-500/20 border border-amber-400/50 text-amber-300 px-2.5 py-0.5 rounded-full">
                         90 HEROES • 2D & 3D EDITION
                     </span>
@@ -359,7 +362,7 @@
                 </div>
 
                 <!-- 2D CLASSIC <-> 3D EVOLUTION SWITCH -->
-                <div class="bg-slate-900/95 border border-slate-700 rounded-xl p-1.5 mb-2">
+                <div class="home-only-section bg-slate-900/95 border border-slate-700 rounded-xl p-1.5 mb-2">
                     <div class="grid grid-cols-2 gap-1.5">
                         <button id="mode-btn-2d" class="py-1.5 px-2 rounded-lg font-extrabold text-xs transition cursor-pointer flex items-center justify-center gap-1.5 border">
                             <span>👾</span><span>2D CLASSIC</span>
@@ -371,7 +374,7 @@
                 </div>
 
                 <!-- 4 GAME MODES SELECTOR (CLASSIC / SPEEDRUN 100 / HARDCORE x2.5 / ZEN) -->
-                <div class="bg-slate-900/90 border border-slate-700/80 rounded-xl p-1.5 mb-2.5">
+                <div class="home-only-section bg-slate-900/90 border border-slate-700/80 rounded-xl p-1.5 mb-2.5">
                     <div class="grid grid-cols-4 gap-1" id="gamemode-selector">
                         <button data-gmode="classic" class="gmode-btn py-1.5 px-1 rounded-lg font-extrabold text-[10px] cursor-pointer transition border">🏰 קלאסי</button>
                         <button data-gmode="speedrun" class="gmode-btn py-1.5 px-1 rounded-lg font-extrabold text-[10px] cursor-pointer transition border">⏱️ מירוץ 100</button>
@@ -382,7 +385,7 @@
                 </div>
 
                 <!-- Active Hero Badge + Trial Offer -->
-                <div class="bg-slate-900/85 border border-slate-700/80 rounded-xl p-2 mb-2.5 flex items-center justify-between gap-2">
+                <div class="home-only-section bg-slate-900/85 border border-slate-700/80 rounded-xl p-2 mb-2.5 flex items-center justify-between gap-2">
                     <div class="flex items-center gap-2 text-right min-w-0">
                         <div id="menu-hero-color-dot" class="w-8 h-8 shrink-0 rounded-lg border-2 border-white/40 flex items-center justify-center text-sm font-bold shadow-inner">⚡</div>
                         <div class="min-w-0">
@@ -441,7 +444,7 @@
                 </div>
 
                 <!-- Pre-Run Headstart Booster Bar -->
-                <div class="flex items-center justify-between bg-slate-900/80 border border-slate-800 rounded-xl px-2.5 py-1.5 mb-2 text-[11px]">
+                <div class="home-only-section flex items-center justify-between bg-slate-900/80 border border-slate-800 rounded-xl px-2.5 py-1.5 mb-2 text-[11px]">
                     <label class="flex items-center gap-1.5 cursor-pointer select-none">
                         <input type="checkbox" id="headstart-toggle" class="accent-pink-500 w-3.5 h-3.5 cursor-pointer">
                         <span class="font-bold text-slate-200">🚀 זינוק מהיר לקומה 20 + מגן</span>
@@ -470,7 +473,7 @@
                 </div>
 
                 <!-- Secondary Navigation Grid (6 Core Systems) -->
-                <div class="grid grid-cols-3 gap-1.5 mb-2">
+                <div class="home-only-section grid grid-cols-3 gap-1.5 mb-2">
                     <button id="btn-open-shop" class="relative py-2 px-1.5 bg-slate-800/95 hover:bg-slate-700 border border-amber-400/60 text-amber-300 font-bold text-[11px] rounded-xl flex flex-col items-center justify-center gap-0.5 cursor-pointer transition active:scale-95">
                         <span class="text-sm">🦸</span><span>90 גיבורים</span>
                     </button>
@@ -495,7 +498,7 @@
                 </div>
 
                 <!-- Bank Footer -->
-                <div class="flex justify-center items-center text-[10px] text-slate-400 pt-1.5 border-t border-slate-800">
+                <div class="home-only-section flex justify-center items-center text-[10px] text-slate-400 pt-1.5 border-t border-slate-800">
                     <span>בנק: <strong id="menu-bank-coins" class="text-amber-300">0 🪙</strong> • <strong id="menu-bank-gems" class="text-fuchsia-300">0 💎</strong></span>
                 </div>
             </div>
@@ -5418,6 +5421,7 @@
                 }
 
                 const menuOverlay = document.getElementById("menu-overlay");
+                menuOverlay.classList.toggle("pvp-postmatch", !!game.isPvP);
                 menuOverlay.classList.remove("hidden");
                 menuOverlay.scrollTop = 0;
             },
@@ -5430,6 +5434,7 @@
                 game.isPvP = false;
                 game.state = "MENU";
                 this.pvpPostMatch = { active: false, localReady: false, remoteReady: false, isHuman: false, oppName: "", oppHeroId: "bubble_djinn" };
+                document.getElementById("menu-overlay")?.classList.remove("pvp-postmatch");
                 document.getElementById("pvp-gameover-actions")?.classList.add("hidden");
                 document.getElementById("final-stats")?.classList.add("hidden");
                 document.getElementById("pvp-result-banner")?.classList.add("hidden");
