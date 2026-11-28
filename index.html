@@ -6781,21 +6781,33 @@
                 const winIdx = Math.floor(Math.random() * WHEEL_SEGMENTS.length);
                 const segDeg = 360 / WHEEL_SEGMENTS.length;
                 const extraTurns = 5 * 360;
-                const targetAngle = this.wheelAngle + extraTurns + (360 - (this.wheelAngle % 360)) - (winIdx * segDeg);
+                const startAngle = this.wheelAngle || 0;
+                const targetAngle = startAngle + extraTurns + (360 - (startAngle % 360)) - (winIdx * segDeg);
                 this.wheelAngle = targetAngle;
 
                 const canvas = document.getElementById("wheel-canvas");
-                canvas.style.transform = `rotate(${this.wheelAngle}deg)`;
+                if (canvas) canvas.style.transition = "none";
                 SoundEngine.powerup();
 
-                setTimeout(() => {
-                    this.wheelSpinning = false;
-                    const prize = WHEEL_SEGMENTS[winIdx];
-                    this.grantRewardObject(prize);
-                    SoundEngine.fanfare();
-                    this.refreshMenuHeroCard();
-                    this.openDailyModal();
-                }, 3250);
+                const durationMs = SaveManager.state.a11y?.reduceMotion ? 450 : 3200;
+                const startTime = performance.now();
+                const animateSpin = (now) => {
+                    const t = Math.min(1, (now - startTime) / durationMs);
+                    const eased = 1 - Math.pow(1 - t, 3);
+                    const curAngle = startAngle + (targetAngle - startAngle) * eased;
+                    if (canvas) canvas.style.transform = `rotate(${curAngle}deg)`;
+                    if (t < 1) {
+                        requestAnimationFrame(animateSpin);
+                    } else {
+                        this.wheelSpinning = false;
+                        const prize = WHEEL_SEGMENTS[winIdx];
+                        this.grantRewardObject(prize);
+                        SoundEngine.fanfare();
+                        this.refreshMenuHeroCard();
+                        this.openDailyModal();
+                    }
+                };
+                requestAnimationFrame(animateSpin);
             },
 
             grantRewardObject(reward) {
