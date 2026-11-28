@@ -118,26 +118,78 @@
                 position: fixed !important;
                 left: 0;
                 right: 0;
-                bottom: 14px;
+                bottom: 12px;
                 width: 100vw !important;
                 max-width: 100vw !important;
-                padding-inline: 16px !important;
+                padding-inline: 14px !important;
                 padding-block: 0 !important;
                 pointer-events: none;
                 z-index: 35;
+                justify-content: space-between !important;
             }
             #touch-controls #btn-jump,
             #touch-controls #joystick-zone {
+                flex: 0 0 auto !important;
                 pointer-events: auto;
                 opacity: 0.9;
             }
             #touch-controls #btn-jump {
-                width: 72px;
-                height: 72px;
+                width: 84px !important;
+                height: 84px !important;
+                min-height: 84px !important;
+                border-radius: 9999px !important;
             }
             #touch-controls #joystick-zone {
-                width: 88px;
-                height: 88px;
+                width: 108px !important;
+                height: 84px !important;
+                min-height: 84px !important;
+            }
+        }
+
+        /* WCAG 2.2 Focus Visibility, High Contrast, Light Theme & Reduced Motion */
+        :focus-visible {
+            outline: 3px solid #facc15 !important;
+            outline-offset: 2px !important;
+        }
+        body.a11y-high-contrast {
+            background: #000000 !important;
+            --accent-color: #facc15;
+        }
+        body.a11y-high-contrast .glass-panel,
+        body.a11y-high-contrast #canvas-wrapper {
+            background: #000000 !important;
+            border-color: #ffffff !important;
+            box-shadow: none !important;
+        }
+        body.a11y-high-contrast button {
+            border-width: 2px !important;
+            border-color: #facc15 !important;
+        }
+        body.a11y-light-theme {
+            background: #f1f5f9 !important;
+            color: #0f172a !important;
+            --bg-color: #f1f5f9;
+        }
+        body.a11y-light-theme .glass-panel {
+            background: rgba(255, 255, 255, 0.94) !important;
+            color: #0f172a !important;
+        }
+        body.a11y-light-theme .text-white,
+        body.a11y-light-theme .text-slate-200,
+        body.a11y-light-theme .text-slate-300 {
+            color: #0f172a !important;
+        }
+        body.a11y-reduce-motion *,
+        body.a11y-reduce-motion *::before,
+        body.a11y-reduce-motion *::after {
+            animation-duration: 0.001ms !important;
+            animation-iteration-count: 1 !important;
+            transition-duration: 0.001ms !important;
+        }
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after {
+                animation-duration: 0.001ms !important;
+                transition-duration: 0.001ms !important;
             }
         }
 
@@ -194,6 +246,7 @@
     </style>
 </head>
 <body class="w-screen h-[100dvh] flex flex-col items-center justify-between relative p-1 sm:p-2 overflow-hidden">
+    <a href="#canvas-wrapper" class="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[200] focus:bg-amber-400 focus:text-slate-950 focus:px-3 focus:py-2 focus:rounded-xl focus:font-black focus:text-xs">דלג לתוכן המשחק</a>
 
     <!-- ==================== TOP HUD (PROGRESSIVE DISCLOSURE ON MOBILE) ==================== -->
     <div id="hud" class="w-full max-w-[780px] md:max-w-[1160px] xl:max-w-[1320px] flex justify-between items-center z-20 shrink-0 px-1 gap-1">
@@ -242,10 +295,13 @@
             <button id="hud-music-btn" title="מוזיקה פעיל/מושתק" class="glass-panel w-8 h-8 sm:w-9 sm:h-9 rounded-xl flex items-center justify-center text-sm hover:bg-slate-800 active:scale-95 transition cursor-pointer">
                 🎵
             </button>
-            <button id="hud-pause-btn" title="השהה משחק (P / Esc)" class="hidden glass-panel w-8 h-8 sm:w-9 sm:h-9 rounded-xl items-center justify-center text-sm hover:bg-slate-800 active:scale-95 transition cursor-pointer">
+            <button id="hud-pause-btn" aria-label="השהה או המשך משחק" title="השהה משחק (P / Esc)" class="hidden glass-panel w-8 h-8 sm:w-9 sm:h-9 rounded-xl items-center justify-center text-sm hover:bg-slate-800 active:scale-95 transition cursor-pointer">
                 ⏸️
             </button>
-            <button id="hud-settings-btn" title="הגדרות" class="glass-panel w-8 h-8 sm:w-9 sm:h-9 rounded-xl flex items-center justify-center text-sm hover:bg-slate-800 active:scale-95 transition cursor-pointer">
+            <button id="hud-a11y-btn" aria-label="מרכז נגישות והצהרת נגישות" title="נגישות והצהרת נגישות" class="glass-panel w-8 h-8 sm:w-9 sm:h-9 rounded-xl flex items-center justify-center text-sm font-black text-amber-300 hover:bg-slate-800 active:scale-95 transition cursor-pointer">
+                ♿
+            </button>
+            <button id="hud-settings-btn" aria-label="הגדרות משחק" title="הגדרות" class="glass-panel w-8 h-8 sm:w-9 sm:h-9 rounded-xl flex items-center justify-center text-sm hover:bg-slate-800 active:scale-95 transition cursor-pointer">
                 ⚙️
             </button>
         </div>
@@ -268,6 +324,10 @@
 
         <!-- Active Power-Ups Bar (Top Left Inside Arena) -->
         <div id="powerups-hud" class="absolute top-2.5 right-2.5 z-25 pointer-events-none flex flex-col gap-1"></div>
+
+        <!-- Accessible Screen-Reader Live Game Layer & Visual Captions (Deaf/HoH & Blind/Low-Vision) -->
+        <div id="sr-game-status" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+        <div id="a11y-captions-bar" aria-live="polite" class="hidden absolute bottom-8 left-1/2 -translate-x-1/2 z-30 pointer-events-none bg-slate-950/92 border-2 border-amber-400 text-amber-200 px-3 py-1 rounded-xl text-xs font-extrabold shadow-xl max-w-[90%] text-center"></div>
 
         <!-- Dynamic Popups Container (Above All Modals!) -->
         <div id="combo-popup-container" class="absolute inset-0 flex items-center justify-center pointer-events-none z-[90]"></div>
@@ -843,13 +903,16 @@
                         <button id="toggle-touch-btn" class="px-2.5 py-1 rounded-lg text-xs font-extrabold bg-slate-800 text-cyan-300 border border-cyan-500/40 cursor-pointer">אוטומטי</button>
                     </div>
                     <div class="flex items-center justify-between bg-slate-900/90 border border-slate-700 rounded-xl px-3 py-1.5">
-                        <span class="text-xs font-bold text-slate-200">🤲 היפוך צדדים (ג'ויסטיק בשמאל):</span>
-                        <button id="swap-hands-btn" class="px-2.5 py-1 rounded-lg text-xs font-extrabold bg-slate-800 text-pink-300 border border-pink-500/40 cursor-pointer">כבוי</button>
+                        <span class="text-xs font-bold text-slate-200">🤲 מיקום קפיצה וג'ויסטיק:</span>
+                        <button id="swap-hands-btn" class="px-2.5 py-1 rounded-lg text-xs font-extrabold bg-slate-800 text-pink-300 border border-pink-500/40 cursor-pointer">קפיצה בשמאל / ג'ויסטיק בימין</button>
                     </div>
                     <div class="flex items-center justify-between bg-slate-900/90 border border-slate-700 rounded-xl px-3 py-1.5">
                         <span class="text-xs font-bold text-slate-200">👻 צל רפאים של השיא האישי:</span>
                         <button id="toggle-ghost-btn" class="px-2.5 py-1 rounded-lg text-xs font-extrabold bg-slate-800 text-amber-300 border border-amber-500/40 cursor-pointer">פעיל</button>
                     </div>
+                    <button id="btn-open-a11y-from-settings" class="w-full py-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/35 border border-amber-400 text-amber-300 font-extrabold text-xs cursor-pointer">
+                        ♿ מרכז נגישות, איטי/אוטומטי, מקשים והצהרת נגישות
+                    </button>
                 </div>
 
                 <div class="flex gap-1.5 mb-3">
@@ -945,6 +1008,150 @@
             </div>
         </div>
 
+        <!-- ==================== FULL ACCESSIBILITY CENTER, HELP & STATEMENT MODAL (WCAG 2.2 AA) ==================== -->
+        <div id="accessibility-modal" role="dialog" aria-modal="true" aria-labelledby="a11y-modal-title" class="scrollable-overlay hidden absolute inset-0 bg-slate-950/97 backdrop-blur-lg z-[60] flex flex-col p-3 sm:p-4">
+            <div class="flex justify-between items-center pb-2 border-b border-slate-800 gap-2">
+                <h2 id="a11y-modal-title" class="font-extrabold text-sm sm:text-base text-amber-300">♿ מרכז נגישות (WCAG 2.2 AA)</h2>
+                <button id="close-a11y-btn" aria-label="סגור מרכז נגישות" class="w-9 h-9 rounded-lg bg-slate-800 hover:bg-rose-600 text-white font-bold cursor-pointer">✕</button>
+            </div>
+
+            <div class="flex gap-1.5 py-2 border-b border-slate-800 overflow-x-auto shrink-0" role="tablist">
+                <button data-a11y-tab="motor" role="tab" class="a11y-tab-btn px-2.5 py-1.5 rounded-lg text-xs font-extrabold bg-amber-400 text-slate-950 cursor-pointer shrink-0">🎮 שליטה ואיטי</button>
+                <button data-a11y-tab="sensory" role="tab" class="a11y-tab-btn px-2.5 py-1.5 rounded-lg text-xs font-extrabold bg-slate-800 text-slate-200 cursor-pointer shrink-0">👁️ ראייה ושמע</button>
+                <button data-a11y-tab="help" role="tab" class="a11y-tab-btn px-2.5 py-1.5 rounded-lg text-xs font-extrabold bg-slate-800 text-slate-200 cursor-pointer shrink-0">📖 מדריך וסמלים</button>
+                <button data-a11y-tab="statement" role="tab" class="a11y-tab-btn px-2.5 py-1.5 rounded-lg text-xs font-extrabold bg-slate-800 text-slate-200 cursor-pointer shrink-0">📜 הצהרת נגישות</button>
+            </div>
+
+            <div class="scrollable-overlay flex-1 overflow-y-auto pt-3 space-y-2.5 text-right text-xs">
+                <!-- TAB 1: MOTOR & GAMEPLAY ACCESSIBILITY -->
+                <div id="a11y-panel-motor" class="space-y-2">
+                    <div class="bg-slate-900/90 border border-slate-700 rounded-xl p-2.5">
+                        <div class="font-bold text-slate-100 mb-1.5">🐢 קצב משחק ("זמן איטי" להקלה בתזמון):</div>
+                        <div class="grid grid-cols-3 gap-1.5">
+                            <button data-gspeed="100" class="a11y-gspeed-btn py-1.5 rounded-lg font-bold border cursor-pointer">רגיל (100%)</button>
+                            <button data-gspeed="70" class="a11y-gspeed-btn py-1.5 rounded-lg font-bold border cursor-pointer">איטי (70%)</button>
+                            <button data-gspeed="50" class="a11y-gspeed-btn py-1.5 rounded-lg font-bold border cursor-pointer">איטי מאוד (50%)</button>
+                        </div>
+                    </div>
+                    <div class="flex items-center justify-between bg-slate-900/90 border border-slate-700 rounded-xl px-3 py-2">
+                        <div>
+                            <div class="font-bold text-slate-100">🦘 קפיצה אוטומטית (עזרה בתזמון)</div>
+                            <div class="text-[10px] text-slate-400">קופץ אוטומטית בנחיתה על מדרגות</div>
+                        </div>
+                        <button id="a11y-toggle-autojump" class="px-3 py-1 rounded-lg font-extrabold border cursor-pointer">כבוי</button>
+                    </div>
+                    <div class="flex items-center justify-between bg-slate-900/90 border border-slate-700 rounded-xl px-3 py-2">
+                        <div>
+                            <div class="font-bold text-slate-100">🛡️ מניעת נפילה מיידית (אימון בטוח)</div>
+                            <div class="text-[10px] text-slate-400">מקפיץ חזרה למעלה במקום פסילה (בסולו)</div>
+                        </div>
+                        <button id="a11y-toggle-nofall" class="px-3 py-1 rounded-lg font-extrabold border cursor-pointer">כבוי</button>
+                    </div>
+                    <div class="flex items-center justify-between bg-slate-900/90 border border-slate-700 rounded-xl px-3 py-2">
+                        <div>
+                            <div class="font-bold text-slate-100">👆 כפתורי חיצים בלחיצה (ללא גרירה – WCAG 2.2)</div>
+                            <div class="text-[10px] text-slate-400">מחליף את גרירת הג'ויסטיק בכפתורי ◀ ו-▶</div>
+                        </div>
+                        <button id="a11y-toggle-tapmove" class="px-3 py-1 rounded-lg font-extrabold border cursor-pointer">כבוי</button>
+                    </div>
+                    <div class="flex items-center justify-between bg-slate-900/90 border border-slate-700 rounded-xl px-3 py-2">
+                        <div>
+                            <div class="font-bold text-slate-100">☝️ מצב יד אחת</div>
+                            <div class="text-[10px] text-slate-400">מרכז את כפתורי הכיוון והקפיצה יחד</div>
+                        </div>
+                        <button id="a11y-toggle-onehanded" class="px-3 py-1 rounded-lg font-extrabold border cursor-pointer">כבוי</button>
+                    </div>
+                    <div class="flex items-center justify-between bg-slate-900/90 border border-slate-700 rounded-xl px-3 py-2">
+                        <span class="font-bold text-slate-100">🤲 קפיצה בימין / ג'ויסטיק בשמאל:</span>
+                        <button id="a11y-toggle-swaphands" class="px-3 py-1 rounded-lg font-extrabold border cursor-pointer">כבוי</button>
+                    </div>
+                    <div class="bg-slate-900/90 border border-slate-700 rounded-xl p-2.5">
+                        <div class="font-bold text-slate-100 mb-1.5">⌨️ התאמת מקשי מקלדת (תמיכת בקר Gamepad פעילה אוטומטית):</div>
+                        <div class="grid grid-cols-2 gap-1.5">
+                            <button data-rebind="left" class="a11y-rebind-btn py-1.5 px-2 rounded-lg bg-slate-800 border border-slate-600 font-bold cursor-pointer">שמאלה: <span id="key-lbl-left">ArrowLeft</span></button>
+                            <button data-rebind="right" class="a11y-rebind-btn py-1.5 px-2 rounded-lg bg-slate-800 border border-slate-600 font-bold cursor-pointer">ימינה: <span id="key-lbl-right">ArrowRight</span></button>
+                            <button data-rebind="jump" class="a11y-rebind-btn py-1.5 px-2 rounded-lg bg-slate-800 border border-slate-600 font-bold cursor-pointer">קפיצה: <span id="key-lbl-jump">Space</span></button>
+                            <button data-rebind="pause" class="a11y-rebind-btn py-1.5 px-2 rounded-lg bg-slate-800 border border-slate-600 font-bold cursor-pointer">השהייה: <span id="key-lbl-pause">KeyP</span></button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- TAB 2: VISION, HEARING & MOTION SENSITIVITY -->
+                <div id="a11y-panel-sensory" class="hidden space-y-2">
+                    <div class="flex items-center justify-between bg-slate-900/90 border border-slate-700 rounded-xl px-3 py-2">
+                        <div>
+                            <div class="font-bold text-slate-100">🗣️ קריינות קולית חיה (לכבדי ראייה ועיוורים)</div>
+                            <div class="text-[10px] text-slate-400">מקריא קומה, מיקום מדרגה קרובה, אזהרת סכנה ופרסים</div>
+                        </div>
+                        <button id="a11y-toggle-tts" class="px-3 py-1 rounded-lg font-extrabold border cursor-pointer">כבוי</button>
+                    </div>
+                    <div class="bg-slate-900/90 border border-slate-700 rounded-xl px-3 py-2">
+                        <div class="flex justify-between font-bold mb-1">
+                            <span>📢 עוצמת דיבור נפרדת (Speech):</span>
+                            <span id="a11y-tts-vol-lbl" class="text-cyan-300">90%</span>
+                        </div>
+                        <input id="a11y-tts-slider" type="range" min="10" max="100" value="90" class="w-full">
+                    </div>
+                    <div class="flex items-center justify-between bg-slate-900/90 border border-slate-700 rounded-xl px-3 py-2">
+                        <div>
+                            <div class="font-bold text-slate-100">💬 כתוביות חזותיות לאירועים (לחירשים)</div>
+                            <div class="text-[10px] text-slate-400">מציג טקסט ברור לכל צליל, אזהרה ופרס</div>
+                        </div>
+                        <button id="a11y-toggle-captions" class="px-3 py-1 rounded-lg font-extrabold border cursor-pointer">פעיל</button>
+                    </div>
+                    <div class="flex items-center justify-between bg-slate-900/90 border border-slate-700 rounded-xl px-3 py-2">
+                        <span class="font-bold text-slate-100">🌗 ניגודיות גבוהה (High Contrast)</span>
+                        <button id="a11y-toggle-contrast" class="px-3 py-1 rounded-lg font-extrabold border cursor-pointer">כבוי</button>
+                    </div>
+                    <div class="flex items-center justify-between bg-slate-900/90 border border-slate-700 rounded-xl px-3 py-2">
+                        <span class="font-bold text-slate-100">☀️ מצב בהיר / כהה</span>
+                        <button id="a11y-toggle-light" class="px-3 py-1 rounded-lg font-extrabold border cursor-pointer">כהה</button>
+                    </div>
+                    <div class="flex items-center justify-between bg-slate-900/90 border border-slate-700 rounded-xl px-3 py-2">
+                        <span class="font-bold text-slate-100">🔷 סימון צורות לעיוורון צבעים</span>
+                        <button id="a11y-toggle-colorblind" class="px-3 py-1 rounded-lg font-extrabold border cursor-pointer">כבוי</button>
+                    </div>
+                    <div class="flex items-center justify-between bg-slate-900/90 border border-slate-700 rounded-xl px-3 py-2">
+                        <span class="font-bold text-slate-100">⚡ הפחתת תנועה, חלקיקים וביטול הבהובים</span>
+                        <button id="a11y-toggle-motion" class="px-3 py-1 rounded-lg font-extrabold border cursor-pointer">כבוי</button>
+                    </div>
+                    <div class="bg-slate-900/90 border border-slate-700 rounded-xl p-2.5">
+                        <div class="font-bold text-slate-100 mb-1.5">🔍 גודל טקסט וממשק:</div>
+                        <div class="grid grid-cols-3 gap-1.5">
+                            <button data-uiscale="100" class="a11y-scale-btn py-1.5 rounded-lg font-bold border cursor-pointer">רגיל (100%)</button>
+                            <button data-uiscale="125" class="a11y-scale-btn py-1.5 rounded-lg font-bold border cursor-pointer">גדול (125%)</button>
+                            <button data-uiscale="150" class="a11y-scale-btn py-1.5 rounded-lg font-bold border cursor-pointer">ענק (150%)</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- TAB 3: WRITTEN HELP & SYMBOL LEGEND -->
+                <div id="a11y-panel-help" class="hidden space-y-2 bg-slate-900/90 border border-slate-700 rounded-xl p-3 leading-relaxed">
+                    <h3 class="font-black text-amber-300 text-sm">📖 מדריך כתוב ומילון סמלים</h3>
+                    <p><strong>מטרת המשחק:</strong> טפסו למעלה ממדרגה למדרגה והימנעו מהלבה העולה מלמטה.</p>
+                    <p><strong>שליטה במקלדת:</strong> חיצים ימינה/שמאלה (או A/D) לתנועה, רווח/חץ למעלה לקפיצה, P או Esc להשהייה. ניתן לשנות מקשים בלשונית "שליטה".</p>
+                    <ul class="space-y-1 pt-1 border-t border-slate-800">
+                        <li>🛡️ <strong>מגן:</strong> מונע פסילה אחת מנפילה או הפרעת יריב.</li>
+                        <li>🚀 <strong>ג'טפאק:</strong> מטיס אתכם במהירות 10+ קומות למעלה בבטחה.</li>
+                        <li>🧲 <strong>מגנט:</strong> מושך מטבעות מרחוק אוטומטית.</li>
+                        <li>❄️ <strong>הקפאה:</strong> עוצר את הלבה העולה למשך מספר שניות.</li>
+                        <li>⭐ <strong>כוכב על:</strong> מכפיל מטבעות x2 ומאיץ את התנועה.</li>
+                        <li>📦 <strong>תיבת בוס (קומה 100):</strong> +50 מטבעות, +5 יהלומים ובוסט במתנה.</li>
+                    </ul>
+                </div>
+
+                <!-- TAB 4: ISRAELI ACCESSIBILITY STATEMENT (SI 5568 / WCAG 2.2 AA) -->
+                <div id="a11y-panel-statement" class="hidden space-y-2 bg-slate-900/90 border border-slate-700 rounded-xl p-3 leading-relaxed">
+                    <h3 class="font-black text-cyan-300 text-sm">📜 הצהרת נגישות – Hero Tower Climb</h3>
+                    <p>אנו פועלים להנגשת המשחק בהתאם לתקן הישראלי ת"י 5568 ולהנחיות <strong>WCAG 2.2 ברמת AA</strong>.</p>
+                    <p><strong>התאמות קיימות במשחק:</strong> שליטה מלאה במקלדת ומיפוי מקשים מותאם, תמיכה בבקרי Gamepad, חלופת לחיצה ללא גרירה, מצב יד אחת, כפתורי מגע מוגדלים 50/50 והחלפת צדדים, קצב משחק איטי (70%/50%), קפיצה אוטומטית ומניעת נפילה לאימון, כתוביות חזותיות לחירשים, קריינות קולית חיה ושכבת ARIA לקוראי מסך (TalkBack/NVDA), מצבי ניגודיות גבוהה, עיוורון צבעים והפחתת תנועה.</p>
+                    <p><strong>מגבלות ידועות:</strong> אזור המשחק התלת-ממדי (WebGL) מלווה בשכבת תיאור קולי ו-ARIA חיה; חלק מהאפקטים התלת-ממדיים מתאימים יותר לחוויית 2D במצב ניגודיות גבוהה.</p>
+                    <p><strong>פרטי פנייה ורכז נגישות:</strong> נתקלתם בבעיית נגישות? נשמח לטפל בה בהקדם. פנו אלינו בדוא"ל: <span class="text-amber-300 font-mono">accessibility@herotowerclimb.app</span> (מענה תוך 5 ימי עסקים).</p>
+                    <p class="text-[10px] text-slate-400">גרסה שנבדקה: v5.2 • תאריך עדכון ההצהרה: 28/11/2026</p>
+                </div>
+            </div>
+        </div>
+
         <!-- ==================== FIRST-TIME INTERACTIVE ONBOARDING MODAL ==================== -->
         <div id="onboarding-modal" class="hidden absolute inset-0 bg-slate-950/94 backdrop-blur-lg z-[65] flex items-center justify-center p-4 text-center">
             <div class="glass-panel max-w-xs w-full p-5 rounded-2xl border-2 border-cyan-400 shadow-2xl">
@@ -960,20 +1167,25 @@
         </div>
     </div>
 
-    <!-- ==================== ERGONOMIC MOBILE CONTROLS (96px HIG TARGET + HAPTICS) ==================== -->
-    <div id="touch-controls" dir="ltr" class="w-full max-w-[780px] shrink-0 flex justify-between items-center px-4 py-1.5 md:hidden z-30">
-        <!-- JUMP BUTTON -->
-        <button id="btn-jump" aria-label="Jump" class="w-24 h-24 rounded-full bg-gradient-to-br from-amber-400 via-pink-500 to-purple-600 active:scale-90 active:brightness-125 border-4 border-yellow-200/90 text-white font-extrabold flex flex-col items-center justify-center shadow-[0_0_24px_rgba(244,114,182,0.65)] transition-transform">
+    <!-- ==================== ERGONOMIC 50/50 SPLIT MOBILE CONTROLS (WCAG 2.2 + SWAP SIDES) ==================== -->
+    <div id="touch-controls" dir="ltr" class="w-full max-w-[780px] shrink-0 flex items-stretch gap-2 px-2 py-1.5 md:hidden z-30">
+        <!-- 50% JUMP PAD -->
+        <button id="btn-jump" aria-label="קפיצה, כפתור" class="flex-1 min-h-[104px] rounded-2xl bg-gradient-to-br from-amber-400 via-pink-500 to-purple-600 active:scale-[0.97] active:brightness-125 border-4 border-yellow-200/90 text-white font-extrabold flex flex-col items-center justify-center shadow-[0_0_24px_rgba(244,114,182,0.55)] transition-transform cursor-pointer">
             <span class="text-3xl leading-none">⬆️</span>
-            <span class="text-xs mt-0.5 tracking-wide">קפוץ</span>
+            <span class="text-sm mt-1 tracking-wide font-black">קפוץ</span>
         </button>
 
-        <!-- PROPORTIONAL ANALOG JOYSTICK -->
-        <div id="joystick-zone" class="relative w-24 h-24 rounded-full bg-slate-900/85 border-2 border-cyan-400/60 shadow-[inset_0_0_18px_rgba(6,182,212,0.25),0_4px_20px_rgba(0,0,0,0.6)] flex items-center justify-center">
-            <span class="absolute left-2 text-xs text-cyan-300/60 font-bold pointer-events-none">◀</span>
-            <span class="absolute right-2 text-xs text-cyan-300/60 font-bold pointer-events-none">▶</span>
-            <div id="joystick-knob" class="w-11 h-11 rounded-full bg-gradient-to-b from-cyan-300 to-blue-600 border-2 border-white shadow-lg flex items-center justify-center pointer-events-none">
-                <div class="w-3 h-3 rounded-full bg-white/80"></div>
+        <!-- 50% PROPORTIONAL ANALOG JOYSTICK PAD (WITH NON-DRAG TAP FALLBACK) -->
+        <div id="joystick-zone" role="group" aria-label="בקרת תנועה ימינה ושמאלה" class="relative flex-1 min-h-[104px] rounded-2xl bg-slate-900/90 border-2 border-cyan-400/70 shadow-[inset_0_0_20px_rgba(6,182,212,0.22),0_4px_20px_rgba(0,0,0,0.6)] flex items-center justify-center overflow-hidden">
+            <span class="absolute left-3 text-base text-cyan-300/60 font-bold pointer-events-none">◀</span>
+            <span class="absolute right-3 text-base text-cyan-300/60 font-bold pointer-events-none">▶</span>
+            <div id="joystick-knob" class="w-14 h-14 rounded-full bg-gradient-to-b from-cyan-300 to-blue-600 border-2 border-white shadow-lg flex items-center justify-center pointer-events-none">
+                <div class="w-4 h-4 rounded-full bg-white/80"></div>
+            </div>
+            <!-- WCAG 2.2 Non-Dragging Tap Buttons (Shown when Tap-Move or One-Handed Mode is Active) -->
+            <div id="tap-move-controls" class="hidden absolute inset-0 flex items-stretch gap-1 p-1 bg-slate-950/90 z-10">
+                <button id="btn-tap-left" aria-label="זוז שמאלה" class="flex-1 rounded-xl bg-cyan-900/70 active:bg-cyan-500 border border-cyan-400 text-white text-2xl font-black cursor-pointer">◀</button>
+                <button id="btn-tap-right" aria-label="זוז ימינה" class="flex-1 rounded-xl bg-cyan-900/70 active:bg-cyan-500 border border-cyan-400 text-white text-2xl font-black cursor-pointer">▶</button>
             </div>
         </div>
     </div>
@@ -1382,6 +1594,22 @@
                     swapHands: false,
                     showGhost: true
                 },
+                a11y: {
+                    gameSpeedPct: 100,
+                    autoJump: false,
+                    noFallAssist: false,
+                    tapMoveMode: false,
+                    oneHanded: false,
+                    ttsEnabled: false,
+                    ttsVolume: 0.9,
+                    captionsEnabled: true,
+                    highContrast: false,
+                    lightTheme: false,
+                    colorblindMode: false,
+                    reduceMotion: false,
+                    uiScale: 100,
+                    keyMap: { left: "ArrowLeft", right: "ArrowRight", jump: "Space", pause: "KeyP" }
+                },
                 stats: {
                     maxFloor: 1,
                     totalCoins: 0,
@@ -1468,6 +1696,11 @@
                             daily: { ...this.state.daily, ...(parsed.daily || {}) },
                             pass: { ...this.state.pass, ...(parsed.pass || {}) },
                             settings: { ...this.state.settings, ...(parsed.settings || {}) },
+                            a11y: {
+                                ...this.state.a11y,
+                                ...(parsed.a11y || {}),
+                                keyMap: { ...this.state.a11y.keyMap, ...((parsed.a11y && parsed.a11y.keyMap) || {}) }
+                            },
                             stats: { ...this.state.stats, ...(parsed.stats || {}) },
                             user: { ...this.state.user, ...(parsed.user || {}) }
                         };
@@ -1509,6 +1742,130 @@
             }
         };
         SaveManager.load();
+
+        // =========================================================================
+        // 2B. ACCESSIBILITY MANAGER (TTS, VISUAL CAPTIONS, SR LIVE LAYER, GAMEPAD)
+        // =========================================================================
+        const A11yManager = {
+            lastCaptionAt: 0,
+            captionTimer: null,
+            lastSpokenAt: 0,
+            lastSrUpdateAt: 0,
+            lastDangerSpokenAt: 0,
+            rebindingAction: null,
+
+            init() {
+                try {
+                    if (window.matchMedia) {
+                        if (window.matchMedia("(prefers-reduced-motion: reduce)").matches && !localStorage.getItem("htc_master_v4")) {
+                            SaveManager.state.a11y.reduceMotion = true;
+                        }
+                        if (window.matchMedia("(prefers-contrast: more)").matches && !localStorage.getItem("htc_master_v4")) {
+                            SaveManager.state.a11y.highContrast = true;
+                        }
+                    }
+                } catch (e) {}
+                this.applyVisualSettings();
+            },
+
+            applyVisualSettings() {
+                const a = SaveManager.state.a11y;
+                if (typeof document === "undefined" || !document.body) return;
+                document.body.classList.toggle("a11y-high-contrast", !!a.highContrast);
+                document.body.classList.toggle("a11y-light-theme", !!a.lightTheme);
+                document.body.classList.toggle("a11y-reduce-motion", !!a.reduceMotion);
+                if (document.documentElement && document.documentElement.style) {
+                    document.documentElement.style.fontSize = `${a.uiScale || 100}%`;
+                }
+                const tapEl = document.getElementById("tap-move-controls");
+                if (tapEl) tapEl.classList.toggle("hidden", !(a.tapMoveMode || a.oneHanded));
+                const tc = document.getElementById("touch-controls");
+                if (tc) {
+                    tc.classList.toggle("flex-col", !!a.oneHanded);
+                }
+            },
+
+            caption(text, urgent = false) {
+                const a = SaveManager.state.a11y;
+                if (!a.captionsEnabled) return;
+                const bar = document.getElementById("a11y-captions-bar");
+                if (!bar) return;
+                bar.textContent = text;
+                bar.classList.remove("hidden");
+                bar.style.borderColor = urgent ? "#ef4444" : "#facc15";
+                if (this.captionTimer) clearTimeout(this.captionTimer);
+                this.captionTimer = setTimeout(() => bar.classList.add("hidden"), urgent ? 2600 : 1800);
+            },
+
+            speak(text, urgent = false) {
+                const a = SaveManager.state.a11y;
+                this.caption(text, urgent);
+                if (!a.ttsEnabled) return;
+                const now = Date.now();
+                if (!urgent && now - this.lastSpokenAt < 900) return;
+                this.lastSpokenAt = now;
+                try {
+                    if (typeof window !== "undefined" && "speechSynthesis" in window) {
+                        if (urgent) window.speechSynthesis.cancel();
+                        const u = new SpeechSynthesisUtterance(text);
+                        u.lang = "he-IL";
+                        u.volume = Math.max(0.1, Math.min(1, a.ttsVolume || 0.9));
+                        u.rate = 1.15;
+                        window.speechSynthesis.speak(u);
+                    }
+                } catch (e) {}
+            },
+
+            updateScreenReaderStatus(eng) {
+                const now = Date.now();
+                if (now - this.lastSrUpdateAt < 1200) return;
+                this.lastSrUpdateAt = now;
+                const srEl = document.getElementById("sr-game-status");
+                if (!srEl || !eng || eng.state !== "PLAYING") return;
+                const px = eng.player.x + eng.player.width / 2;
+                const posLabel = px < 250 ? "שמאל" : (px > 510 ? "ימין" : "מרכז");
+                const nextPlat = eng.platforms.find(pl => !pl.broken && pl.floor > eng.maxFloor);
+                let nextDir = "";
+                if (nextPlat) {
+                    const nx = nextPlat.x + nextPlat.width / 2;
+                    nextDir = nx < px - 40 ? "מדרגה הבאה למעלה משמאל" : (nx > px + 40 ? "מדרגה הבאה למעלה מימין" : "מדרגה הבאה ישר מעל");
+                }
+                const lavaDist = Math.round(eng.deathLineY - (eng.player.y + eng.player.height));
+                const danger = (eng.gameMode !== "zen" && lavaDist < 170) ? "אזהרה: הלבה קרובה!" : "בטוח";
+                srEl.textContent = `קומה ${eng.maxFloor}, מיקום ${posLabel}, ${nextDir}, ${danger}`;
+
+                if (eng.gameMode !== "zen" && lavaDist < 130 && now - this.lastDangerSpokenAt > 3500) {
+                    this.lastDangerSpokenAt = now;
+                    this.speak("זהירות, הלבה קרובה!", true);
+                }
+            },
+
+            pollGamepad(eng) {
+                try {
+                    if (typeof navigator === "undefined" || !navigator.getGamepads) return;
+                    const pads = navigator.getGamepads();
+                    const gp = pads && pads[0];
+                    if (!gp) return;
+                    const ax = gp.axes && gp.axes[0] ? gp.axes[0] : 0;
+                    const dLeft = gp.buttons?.[14]?.pressed;
+                    const dRight = gp.buttons?.[15]?.pressed;
+                    if (Math.abs(ax) > 0.22) eng.keys.analogX = ax;
+                    else if (dLeft) eng.keys.analogX = -1;
+                    else if (dRight) eng.keys.analogX = 1;
+                    else if (this._gpMoved) eng.keys.analogX = 0;
+                    this._gpMoved = Math.abs(ax) > 0.22 || dLeft || dRight;
+
+                    const jumpBtn = !!(gp.buttons?.[0]?.pressed || gp.buttons?.[1]?.pressed);
+                    if (jumpBtn && !this._gpJumpPrev && eng.state === "PLAYING") {
+                        eng.keys.jumpHeld = true;
+                        eng.requestJump();
+                    } else if (!jumpBtn && this._gpJumpPrev) {
+                        eng.keys.jumpHeld = false;
+                    }
+                    this._gpJumpPrev = jumpBtn;
+                } catch (e) {}
+            }
+        };
 
         // =========================================================================
         // 3. PROCEDURAL WEB AUDIO ENGINE + DYNAMIC SYNTHWAVE MUSIC SEQUENCER
@@ -2460,6 +2817,7 @@
             }
 
             spawnParticles(x, y, color, count = 10) {
+                if (SaveManager.state.a11y?.reduceMotion) return;
                 for (let i = 0; i < count; i++) {
                     this.particles.push({
                         x, y,
@@ -2499,6 +2857,7 @@
                     const bonusType = bonusPool[Math.floor(Math.random() * bonusPool.length)];
                     this.activatePowerup(bonusType);
                     UIController.showPopup("🎁 תיבת בוס! +50 🪙 +5 💎 + בוסט!", "#facc15");
+                    A11yManager.speak("תיבת בוס! חמישים מטבעות וחמישה יהלומים", true);
                     UIController.updateHUD();
                     return;
                 }
@@ -2506,24 +2865,33 @@
                 if (type === "jetpack") {
                     this.buffs.jetpack = 2.9 * durMult;
                     UIController.showPopup("🚀 ג'טפאק טורבו!", "#f97316");
+                    A11yManager.speak("ג'טפאק הופעל");
                 } else if (type === "shield") {
                     this.buffs.shield = true;
                     UIController.showPopup("🛡️ מגן אנרגיה פעיל!", "#38bdf8");
+                    A11yManager.speak("מגן אנרגיה פעיל");
                 } else if (type === "magnet") {
                     this.buffs.magnet = 11 * durMult;
                     UIController.showPopup("🧲 מגנט-על פעיל!", "#ec4899");
+                    A11yManager.speak("מגנט מטבעות פעיל");
                 } else if (type === "freeze") {
                     this.buffs.freeze = 7 * durMult;
                     UIController.showPopup("❄️ הלבה הוקפאה!", "#22d3ee");
+                    A11yManager.speak("הלבה הוקפאה");
                 } else if (type === "star") {
                     this.buffs.star = 10 * durMult;
                     UIController.showPopup("⭐ כוכב על: x2 מטבעות ומהירות!", "#facc15");
+                    A11yManager.speak("כוכב על פעיל");
                 }
                 UIController.updatePowerupsHUD();
             }
 
             update(dt) {
                 if (this.state !== "PLAYING") return;
+                const a11y = SaveManager.state.a11y || {};
+                const slowFactor = (!this.isPvP && a11y.gameSpeedPct) ? (a11y.gameSpeedPct / 100) : 1.0;
+                dt = dt * slowFactor;
+                if (a11y.reduceMotion) this.screenShake = 0;
 
                 this.runTimer = (this.runTimer || 0) + dt;
                 if (this.gameMode === "speedrun") {
@@ -2864,7 +3232,7 @@
                                 p.flipAngle = 0;
                                 p.squish = 0.72;
 
-                                if (plat.type === "bouncing" || hero.perk === "auto_bounce") {
+                                if (plat.type === "bouncing" || hero.perk === "auto_bounce" || (!this.isPvP && SaveManager.state.a11y?.autoJump)) {
                                     p.vy = WORLD_CONFIG.jumpForce * hero.stats.jump * (plat.type === "bouncing" ? 1.38 : 1.06);
                                     p.isGrounded = false;
                                     p.groundedPlat = null;
@@ -2980,15 +3348,16 @@
                     if (this.deathLineY > maxLagY) this.deathLineY = maxLagY;
                 }
 
-                // Hazard / Fall Check (Saved by Zen Mode, Jetpack, Bubble Shield, or Auto-Save Hero Perk!)
+                // Hazard / Fall Check (Saved by Zen Mode, A11y No-Fall, Jetpack, Bubble Shield, or Auto-Save Hero Perk!)
                 if (this.buffs.jetpack <= 0 && (p.y > this.cameraY + WORLD_CONFIG.logicalHeight + 52 || (this.gameMode !== "zen" && p.y + p.height >= this.deathLineY))) {
-                    if (this.gameMode === "zen") {
+                    if (this.gameMode === "zen" || (!this.isPvP && SaveManager.state.a11y?.noFallAssist)) {
                         p.vy = -860;
                         p.y = this.cameraY + WORLD_CONFIG.logicalHeight * 0.56;
                         p.isSuperJumping = true;
                         SoundEngine.doubleJump();
                         this.spawnParticles(p.x + 20, p.y + 40, "#38bdf8", 16);
-                        UIController.showPopup("🧘 קפיצת הצלה במצב זן!", "#38bdf8");
+                        UIController.showPopup(this.gameMode === "zen" ? "🧘 קפיצת הצלה במצב זן!" : "♿ קפיצת הצלה (אימון בטוח)!", "#38bdf8");
+                        A11yManager.caption("קפיצת הצלה בטוחה!");
                     } else if (this.buffs.shield) {
                         this.buffs.shield = false;
                         p.vy = -860;
@@ -3081,6 +3450,7 @@
                     if (wf.alpha <= 0) this.wallFlashes.splice(i, 1);
                 }
                 if (this.screenShake > 0) this.screenShake = Math.max(0, this.screenShake - dt);
+                A11yManager.updateScreenReaderStatus(this);
 
                 UIController.updateMomentumBar(p.momentum, this.combo >= 8);
             }
@@ -3128,6 +3498,7 @@
 
                     if (floor % 10 === 0) {
                         DebugLogger.log("PROGRESS", `Reached floor ${floor} | score=${this.score} | combo=${this.combo}`);
+                        A11yManager.speak(`קומה ${floor}`);
                     }
 
                     // Daily Challenge Floor-60 Prize!
@@ -3765,24 +4136,26 @@
                 ctx.fillStyle = grad;
                 ctx.fillRect(0, 0, W, H);
 
-                // Multi-layer Parallax Stars & Orbs
-                ctx.fillStyle = "rgba(255,255,255,0.22)";
-                for (let i = 0; i < 24; i++) {
-                    const sx = (i * 139) % W;
-                    const sy = ((i * 97 - eng.cameraY * 0.08) % H + H) % H;
-                    ctx.fillRect(sx, sy, (i % 3) + 1.5, (i % 3) + 1.5);
-                }
-                ctx.fillStyle = "rgba(255,255,255,0.06)";
-                for (let i = 0; i < 10; i++) {
-                    const px = ((i * 193) % W);
-                    const py = ((i * 137 - eng.cameraY * 0.22) % H + H) % H;
-                    ctx.beginPath();
-                    ctx.arc(px, py, 20 + (i % 4) * 12, 0, Math.PI * 2);
-                    ctx.fill();
+                // Multi-layer Parallax Stars & Orbs (Skipped in Reduce Motion Mode)
+                if (!SaveManager.state.a11y?.reduceMotion) {
+                    ctx.fillStyle = "rgba(255,255,255,0.22)";
+                    for (let i = 0; i < 24; i++) {
+                        const sx = (i * 139) % W;
+                        const sy = ((i * 97 - eng.cameraY * 0.08) % H + H) % H;
+                        ctx.fillRect(sx, sy, (i % 3) + 1.5, (i % 3) + 1.5);
+                    }
+                    ctx.fillStyle = "rgba(255,255,255,0.06)";
+                    for (let i = 0; i < 10; i++) {
+                        const px = ((i * 193) % W);
+                        const py = ((i * 137 - eng.cameraY * 0.22) % H + H) % H;
+                        ctx.beginPath();
+                        ctx.arc(px, py, 20 + (i % 4) * 12, 0, Math.PI * 2);
+                        ctx.fill();
+                    }
                 }
 
                 ctx.save();
-                if (eng.screenShake > 0) {
+                if (eng.screenShake > 0 && !SaveManager.state.a11y?.reduceMotion) {
                     ctx.translate((Math.random() - 0.5) * 11, (Math.random() - 0.5) * 11);
                 }
                 ctx.translate(0, -eng.cameraY);
@@ -3822,10 +4195,13 @@
                         ctx.textAlign = "center";
                         ctx.fillText(plat.floor === 1 ? "★ קומת זינוק בטוחה (1) ★" : `★ צ'קפוינט מעבר קומה ${plat.floor} ★`, effX + effW / 2, plat.y + 15);
                     } else {
+                        const cbShape = SaveManager.state.a11y?.colorblindMode
+                            ? (plat.type === "bouncing" ? " ▲" : (plat.type === "breakable" ? " ✕" : (plat.type === "golden" ? " ★" : "")))
+                            : "";
                         ctx.fillStyle = "#ffffff";
                         ctx.font = "bold 11px 'Rubik', sans-serif";
                         ctx.textAlign = "center";
-                        ctx.fillText(plat.floor, effX + effW / 2, plat.y + 13);
+                        ctx.fillText(plat.floor + cbShape, effX + effW / 2, plat.y + 13);
                     }
                 }
 
@@ -5279,6 +5655,7 @@
             forceTouchState: "auto",
 
             init() {
+                A11yManager.init();
                 this.applyModeVisuals();
                 this.applyGameModeVisuals();
                 this.applyHandSwapVisuals();
@@ -5528,7 +5905,61 @@
                     tc.classList.toggle("flex-row-reverse", swapped);
                 }
                 if (btn) {
-                    btn.textContent = swapped ? "פעיל (הפוך)" : "כבוי";
+                    btn.textContent = swapped ? "קפיצה בימין / ג'ויסטיק בשמאל" : "קפיצה בשמאל / ג'ויסטיק בימין";
+                }
+                const a11ySwap = document.getElementById("a11y-toggle-swaphands");
+                if (a11ySwap) {
+                    a11ySwap.textContent = swapped ? "פעיל (קפיצה בימין)" : "כבוי";
+                    a11ySwap.className = `px-3 py-1 rounded-lg font-extrabold border cursor-pointer ${swapped ? "bg-emerald-500 text-slate-950 border-emerald-300" : "bg-slate-800 text-slate-300 border-slate-600"}`;
+                }
+            },
+
+            refreshA11yUI() {
+                const a = SaveManager.state.a11y;
+                const setToggle = (id, val, onLbl = "פעיל", offLbl = "כבוי") => {
+                    const el = document.getElementById(id);
+                    if (!el) return;
+                    el.textContent = val ? onLbl : offLbl;
+                    el.setAttribute("aria-pressed", val ? "true" : "false");
+                    el.className = `px-3 py-1 rounded-lg font-extrabold border cursor-pointer ${
+                        val ? "bg-emerald-500 text-slate-950 border-emerald-300" : "bg-slate-800 text-slate-300 border-slate-600"
+                    }`;
+                };
+                setToggle("a11y-toggle-autojump", !!a.autoJump);
+                setToggle("a11y-toggle-nofall", !!a.noFallAssist);
+                setToggle("a11y-toggle-tapmove", !!a.tapMoveMode);
+                setToggle("a11y-toggle-onehanded", !!a.oneHanded);
+                setToggle("a11y-toggle-tts", !!a.ttsEnabled);
+                setToggle("a11y-toggle-captions", !!a.captionsEnabled);
+                setToggle("a11y-toggle-contrast", !!a.highContrast);
+                setToggle("a11y-toggle-light", !!a.lightTheme, "בהיר", "כהה");
+                setToggle("a11y-toggle-colorblind", !!a.colorblindMode);
+                setToggle("a11y-toggle-motion", !!a.reduceMotion);
+                this.applyHandSwapVisuals();
+
+                const ttsVol = Math.round((a.ttsVolume || 0.9) * 100);
+                const ttsSlider = document.getElementById("a11y-tts-slider");
+                if (ttsSlider) ttsSlider.value = ttsVol;
+                const ttsLbl = document.getElementById("a11y-tts-vol-lbl");
+                if (ttsLbl) ttsLbl.textContent = `${ttsVol}%`;
+
+                document.querySelectorAll(".a11y-gspeed-btn").forEach(b => {
+                    const active = Number(b.dataset.gspeed) === (a.gameSpeedPct || 100);
+                    b.className = `a11y-gspeed-btn py-1.5 rounded-lg font-bold border cursor-pointer ${
+                        active ? "bg-amber-400 text-slate-950 border-amber-200" : "bg-slate-800 text-slate-300 border-slate-700"
+                    }`;
+                });
+                document.querySelectorAll(".a11y-scale-btn").forEach(b => {
+                    const active = Number(b.dataset.uiscale) === (a.uiScale || 100);
+                    b.className = `a11y-scale-btn py-1.5 rounded-lg font-bold border cursor-pointer ${
+                        active ? "bg-cyan-400 text-slate-950 border-cyan-200" : "bg-slate-800 text-slate-300 border-slate-700"
+                    }`;
+                });
+                if (a.keyMap) {
+                    for (const k of ["left", "right", "jump", "pause"]) {
+                        const kl = document.getElementById(`key-lbl-${k}`);
+                        if (kl) kl.textContent = a.keyMap[k] || "";
+                    }
                 }
             },
 
@@ -7415,22 +7846,124 @@
                     );
                 };
 
-                // Keyboard Controls
+                // Accessibility Modal & Controls
+                const openA11yModal = () => {
+                    if (game.state === "PLAYING" && !game.isPvP) game.state = "PAUSED";
+                    document.getElementById("settings-modal")?.classList.add("hidden");
+                    this.refreshA11yUI();
+                    document.getElementById("accessibility-modal")?.classList.remove("hidden");
+                    document.getElementById("close-a11y-btn")?.focus();
+                };
+                document.getElementById("hud-a11y-btn").onclick = openA11yModal;
+                document.getElementById("btn-open-a11y-from-settings").onclick = openA11yModal;
+                document.getElementById("close-a11y-btn").onclick = () => {
+                    A11yManager.rebindingAction = null;
+                    document.getElementById("accessibility-modal").classList.add("hidden");
+                    if (game.state === "PAUSED" && document.getElementById("pause-overlay").classList.contains("hidden")) {
+                        game.state = "PLAYING";
+                    }
+                };
+                document.querySelectorAll(".a11y-tab-btn").forEach(tab => {
+                    tab.onclick = () => {
+                        const target = tab.dataset.a11yTab;
+                        document.querySelectorAll(".a11y-tab-btn").forEach(t => {
+                            const active = t.dataset.a11yTab === target;
+                            t.className = `a11y-tab-btn px-2.5 py-1.5 rounded-lg text-xs font-extrabold cursor-pointer shrink-0 ${
+                                active ? "bg-amber-400 text-slate-950" : "bg-slate-800 text-slate-200"
+                            }`;
+                        });
+                        for (const p of ["motor", "sensory", "help", "statement"]) {
+                            document.getElementById(`a11y-panel-${p}`)?.classList.toggle("hidden", p !== target);
+                        }
+                    };
+                });
+                const bindA11yToggle = (id, key) => {
+                    const el = document.getElementById(id);
+                    if (!el) return;
+                    el.onclick = () => {
+                        SaveManager.state.a11y[key] = !SaveManager.state.a11y[key];
+                        SaveManager.save();
+                        A11yManager.applyVisualSettings();
+                        this.refreshA11yUI();
+                    };
+                };
+                bindA11yToggle("a11y-toggle-autojump", "autoJump");
+                bindA11yToggle("a11y-toggle-nofall", "noFallAssist");
+                bindA11yToggle("a11y-toggle-tapmove", "tapMoveMode");
+                bindA11yToggle("a11y-toggle-onehanded", "oneHanded");
+                bindA11yToggle("a11y-toggle-tts", "ttsEnabled");
+                bindA11yToggle("a11y-toggle-captions", "captionsEnabled");
+                bindA11yToggle("a11y-toggle-contrast", "highContrast");
+                bindA11yToggle("a11y-toggle-light", "lightTheme");
+                bindA11yToggle("a11y-toggle-colorblind", "colorblindMode");
+                bindA11yToggle("a11y-toggle-motion", "reduceMotion");
+                document.getElementById("a11y-toggle-swaphands").onclick = () => {
+                    SaveManager.state.settings.swapHands = !SaveManager.state.settings.swapHands;
+                    SaveManager.save();
+                    this.refreshA11yUI();
+                };
+                document.querySelectorAll(".a11y-gspeed-btn").forEach(b => {
+                    b.onclick = () => {
+                        SaveManager.state.a11y.gameSpeedPct = Number(b.dataset.gspeed);
+                        SaveManager.save();
+                        this.refreshA11yUI();
+                    };
+                });
+                document.querySelectorAll(".a11y-scale-btn").forEach(b => {
+                    b.onclick = () => {
+                        SaveManager.state.a11y.uiScale = Number(b.dataset.uiscale);
+                        SaveManager.save();
+                        A11yManager.applyVisualSettings();
+                        this.refreshA11yUI();
+                    };
+                });
+                document.getElementById("a11y-tts-slider").oninput = e => {
+                    const v = Number(e.target.value);
+                    SaveManager.state.a11y.ttsVolume = v / 100;
+                    SaveManager.save();
+                    document.getElementById("a11y-tts-vol-lbl").textContent = `${v}%`;
+                };
+                document.querySelectorAll(".a11y-rebind-btn").forEach(b => {
+                    b.onclick = () => {
+                        A11yManager.rebindingAction = b.dataset.rebind;
+                        const span = document.getElementById(`key-lbl-${b.dataset.rebind}`);
+                        if (span) span.textContent = "לחץ מקש...";
+                    };
+                });
+
+                // Keyboard Controls (Supports Custom Rebindings & Escape Modal Close)
                 const anyModalOpen = () => {
-                    const ids = ["shop-modal", "upgrades-modal", "daily-modal", "missions-modal", "vip-modal", "settings-modal", "pvp-modal", "parity-modal", "gamemode-modal"];
+                    const ids = ["shop-modal", "upgrades-modal", "daily-modal", "missions-modal", "vip-modal", "settings-modal", "pvp-modal", "parity-modal", "gamemode-modal", "accessibility-modal"];
                     return ids.some(id => !document.getElementById(id).classList.contains("hidden"));
                 };
 
                 window.addEventListener("keydown", e => {
+                    if (A11yManager.rebindingAction) {
+                        e.preventDefault();
+                        if (e.code !== "Escape") {
+                            SaveManager.state.a11y.keyMap[A11yManager.rebindingAction] = e.code;
+                            SaveManager.save();
+                        }
+                        A11yManager.rebindingAction = null;
+                        this.refreshA11yUI();
+                        return;
+                    }
                     if (e.target && e.target.tagName === "INPUT") return;
                     SoundEngine.init();
-                    if (["KeyP", "Escape"].includes(e.code)) {
+                    const km = SaveManager.state.a11y?.keyMap || {};
+                    if (e.code === "Escape" && anyModalOpen()) {
+                        for (const id of ["accessibility-modal", "shop-modal", "upgrades-modal", "daily-modal", "missions-modal", "vip-modal", "settings-modal", "pvp-modal", "parity-modal", "gamemode-modal"]) {
+                            document.getElementById(id)?.classList.add("hidden");
+                        }
+                        return;
+                    }
+                    if (["KeyP", "Escape", km.pause].includes(e.code)) {
                         if (game.state === "PLAYING" || game.state === "PAUSED") togglePause();
                         return;
                     }
-                    if (["ArrowLeft", "KeyA"].includes(e.code)) game.keys.left = true;
-                    if (["ArrowRight", "KeyD"].includes(e.code)) game.keys.right = true;
-                    if (["ArrowUp", "Space", "KeyW"].includes(e.code)) {
+                    if (["ArrowLeft", "KeyA", km.left].includes(e.code)) game.keys.left = true;
+                    if (["ArrowRight", "KeyD", km.right].includes(e.code)) game.keys.right = true;
+                    if (["ArrowUp", "Space", "KeyW", km.jump].includes(e.code)) {
                         if ((game.state === "MENU" || game.state === "GAMEOVER") && !anyModalOpen()) {
                             if (this.pvpPostMatch && this.pvpPostMatch.active) {
                                 document.getElementById("btn-pvp-rematch")?.click();
@@ -7446,9 +7979,10 @@
                 });
 
                 window.addEventListener("keyup", e => {
-                    if (["ArrowLeft", "KeyA"].includes(e.code)) game.keys.left = false;
-                    if (["ArrowRight", "KeyD"].includes(e.code)) game.keys.right = false;
-                    if (["ArrowUp", "Space", "KeyW"].includes(e.code)) game.keys.jumpHeld = false;
+                    const km = SaveManager.state.a11y?.keyMap || {};
+                    if (["ArrowLeft", "KeyA", km.left].includes(e.code)) game.keys.left = false;
+                    if (["ArrowRight", "KeyD", km.right].includes(e.code)) game.keys.right = false;
+                    if (["ArrowUp", "Space", "KeyW", km.jump].includes(e.code)) game.keys.jumpHeld = false;
                 });
 
                 // Touch Jump Button
@@ -7472,13 +8006,27 @@
                     window.addEventListener("mouseup", () => { game.keys.jumpHeld = false; });
                 }
 
-                // Proportional Analog Joystick
+                // Proportional Analog Joystick (50% Split Touch Area) + WCAG 2.2 Non-Drag Tap Fallback
+                const bindTapDir = (id, key) => {
+                    const el = document.getElementById(id);
+                    if (!el) return;
+                    const press = e => { SoundEngine.init(); game.keys[key] = true; if (e.cancelable) e.preventDefault(); };
+                    const release = e => { game.keys[key] = false; if (e.cancelable) e.preventDefault(); };
+                    el.addEventListener("touchstart", press, { passive: false });
+                    el.addEventListener("touchend", release, { passive: false });
+                    el.addEventListener("touchcancel", release, { passive: false });
+                    el.addEventListener("mousedown", press);
+                    window.addEventListener("mouseup", () => { game.keys[key] = false; });
+                };
+                bindTapDir("btn-tap-left", "left");
+                bindTapDir("btn-tap-right", "right");
+
                 const joyZone = document.getElementById("joystick-zone");
                 const joyKnob = document.getElementById("joystick-knob");
                 if (joyZone && joyKnob) {
                     let joyTouchId = null;
                     let isMouseDragging = false;
-                    const maxRadius = 30;
+                    const maxRadius = 48;
 
                     const updateJoystick = (clientX) => {
                         const rect = joyZone.getBoundingClientRect();
@@ -7566,6 +8114,7 @@
             lastTime = now;
 
             DebugLogger.recordFrame(dt);
+            A11yManager.pollGamepad(game);
             game.update(dt);
 
             if (SaveManager.state.mode === "3D" && renderer3D) {
