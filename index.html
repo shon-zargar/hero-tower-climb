@@ -118,31 +118,32 @@
                 position: fixed !important;
                 left: 0;
                 right: 0;
-                bottom: 12px;
+                bottom: 10px;
                 width: 100vw !important;
                 max-width: 100vw !important;
-                padding-inline: 14px !important;
+                padding-inline: 10px !important;
                 padding-block: 0 !important;
                 pointer-events: none;
                 z-index: 35;
                 justify-content: space-between !important;
+                align-items: flex-end !important;
             }
             #touch-controls #btn-jump,
             #touch-controls #joystick-zone {
                 flex: 0 0 auto !important;
                 pointer-events: auto;
-                opacity: 0.9;
+                opacity: 0.92;
+                border-radius: 1.25rem !important;
             }
             #touch-controls #btn-jump {
-                width: 84px !important;
-                height: 84px !important;
-                min-height: 84px !important;
-                border-radius: 9999px !important;
+                width: clamp(104px, 26dvh, 148px) !important;
+                height: clamp(108px, 36dvh, 170px) !important;
+                min-height: 108px !important;
             }
             #touch-controls #joystick-zone {
-                width: 108px !important;
-                height: 84px !important;
-                min-height: 84px !important;
+                width: clamp(150px, 26vw, 230px) !important;
+                height: clamp(108px, 36dvh, 170px) !important;
+                min-height: 108px !important;
             }
         }
 
@@ -1167,16 +1168,16 @@
         </div>
     </div>
 
-    <!-- ==================== ERGONOMIC 50/50 SPLIT MOBILE CONTROLS (WCAG 2.2 + SWAP SIDES) ==================== -->
+    <!-- ==================== ERGONOMIC MOBILE CONTROLS (PORTRAIT 38/62 + LANDSCAPE ADAPTIVE) ==================== -->
     <div id="touch-controls" dir="ltr" class="w-full max-w-[780px] shrink-0 flex items-stretch gap-2 px-2 py-1.5 md:hidden z-30">
-        <!-- 50% JUMP PAD -->
-        <button id="btn-jump" aria-label="קפיצה, כפתור" class="flex-1 min-h-[104px] rounded-2xl bg-gradient-to-br from-amber-400 via-pink-500 to-purple-600 active:scale-[0.97] active:brightness-125 border-4 border-yellow-200/90 text-white font-extrabold flex flex-col items-center justify-center shadow-[0_0_24px_rgba(244,114,182,0.55)] transition-transform cursor-pointer">
+        <!-- COMPACT JUMP PAD (~38%) -->
+        <button id="btn-jump" aria-label="קפיצה, כפתור" class="flex-1 min-h-[108px] rounded-2xl bg-gradient-to-br from-amber-400 via-pink-500 to-purple-600 active:scale-[0.97] active:brightness-125 border-4 border-yellow-200/90 text-white font-extrabold flex flex-col items-center justify-center shadow-[0_0_24px_rgba(244,114,182,0.55)] transition-transform cursor-pointer">
             <span class="text-3xl leading-none">⬆️</span>
             <span class="text-sm mt-1 tracking-wide font-black">קפוץ</span>
         </button>
 
-        <!-- 50% PROPORTIONAL ANALOG JOYSTICK PAD (WITH NON-DRAG TAP FALLBACK) -->
-        <div id="joystick-zone" role="group" aria-label="בקרת תנועה ימינה ושמאלה" class="relative flex-1 min-h-[104px] rounded-2xl bg-slate-900/90 border-2 border-cyan-400/70 shadow-[inset_0_0_20px_rgba(6,182,212,0.22),0_4px_20px_rgba(0,0,0,0.6)] flex items-center justify-center overflow-hidden">
+        <!-- WIDE PROPORTIONAL ANALOG JOYSTICK PAD (~62% + NON-DRAG TAP FALLBACK) -->
+        <div id="joystick-zone" role="group" aria-label="בקרת תנועה ימינה ושמאלה" class="relative flex-[1.65] min-h-[108px] rounded-2xl bg-slate-900/90 border-2 border-cyan-400/70 shadow-[inset_0_0_20px_rgba(6,182,212,0.22),0_4px_20px_rgba(0,0,0,0.6)] flex items-center justify-center overflow-hidden">
             <span class="absolute left-3 text-base text-cyan-300/60 font-bold pointer-events-none">◀</span>
             <span class="absolute right-3 text-base text-cyan-300/60 font-bold pointer-events-none">▶</span>
             <div id="joystick-knob" class="w-14 h-14 rounded-full bg-gradient-to-b from-cyan-300 to-blue-600 border-2 border-white shadow-lg flex items-center justify-center pointer-events-none">
@@ -8026,10 +8027,10 @@
                 if (joyZone && joyKnob) {
                     let joyTouchId = null;
                     let isMouseDragging = false;
-                    const maxRadius = 48;
 
                     const updateJoystick = (clientX) => {
                         const rect = joyZone.getBoundingClientRect();
+                        const maxRadius = Math.max(44, Math.min(95, (rect.width / 2) - 32));
                         const centerX = rect.left + rect.width / 2;
                         let dx = clientX - centerX;
                         if (dx > maxRadius) dx = maxRadius;
