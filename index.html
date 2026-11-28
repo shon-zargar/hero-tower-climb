@@ -12,7 +12,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800;900&family=Rubik:wght@400;600;700;800;900&display=swap" rel="stylesheet">
     <script src="https://cdn.tailwindcss.com"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" crossorigin="anonymous"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" crossorigin="anonymous" onerror="var s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js';document.head.appendChild(s);"></script>
     <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js" crossorigin="anonymous" onerror="var s=document.createElement('script');s.src='https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js';document.head.appendChild(s);"></script>
     <style>
         :root {
@@ -32,7 +32,10 @@
             width: 100vw;
             height: 100dvh;
             margin: 0;
-            padding: 0;
+            padding-top: env(safe-area-inset-top, 0px);
+            padding-bottom: env(safe-area-inset-bottom, 0px);
+            padding-left: env(safe-area-inset-left, 0px);
+            padding-right: env(safe-area-inset-right, 0px);
             overflow: hidden;
             touch-action: none;
             user-select: none;
@@ -590,7 +593,7 @@
                     <span id="shop-unlocked-count" class="text-[10px] sm:text-[11px] bg-slate-800 text-cyan-300 px-2 py-0.5 rounded-full font-bold">1 / 90</span>
                 </div>
                 <div class="flex items-center gap-1.5 flex-wrap">
-                    <button id="shop-mystery-box-btn" class="bg-gradient-to-r from-fuchsia-600/40 to-purple-600/40 hover:from-fuchsia-500/60 hover:to-purple-500/60 border border-fuchsia-400 text-fuchsia-200 text-[10px] sm:text-[11px] font-extrabold px-2.5 py-1 rounded-lg cursor-pointer shadow">
+                    <button id="shop-mystery-box-btn" title="סיכויי זכייה: נדיר 55% • אפי 32% • אגדי 13% (ללא כפילויות!)" aria-label="תיבת גיבור ב-900 מטבעות, סיכויים: נדיר 55 אחוז, אפי 32 אחוז, אגדי 13 אחוז" class="bg-gradient-to-r from-fuchsia-600/40 to-purple-600/40 hover:from-fuchsia-500/60 hover:to-purple-500/60 border border-fuchsia-400 text-fuchsia-200 text-[10px] sm:text-[11px] font-extrabold px-2.5 py-1 rounded-lg cursor-pointer shadow">
                         📦 תיבת גיבור (900 🪙)
                     </button>
                     <button id="shop-free-coins-btn" class="bg-amber-500/20 hover:bg-amber-500/35 border border-amber-400 text-amber-300 text-[10px] sm:text-[11px] font-bold px-2 py-1 rounded-lg cursor-pointer">
@@ -1017,10 +1020,11 @@
             </div>
 
             <div class="flex gap-1.5 py-2 border-b border-slate-800 overflow-x-auto shrink-0" role="tablist">
-                <button data-a11y-tab="motor" role="tab" class="a11y-tab-btn px-2.5 py-1.5 rounded-lg text-xs font-extrabold bg-amber-400 text-slate-950 cursor-pointer shrink-0">🎮 שליטה ואיטי</button>
-                <button data-a11y-tab="sensory" role="tab" class="a11y-tab-btn px-2.5 py-1.5 rounded-lg text-xs font-extrabold bg-slate-800 text-slate-200 cursor-pointer shrink-0">👁️ ראייה ושמע</button>
-                <button data-a11y-tab="help" role="tab" class="a11y-tab-btn px-2.5 py-1.5 rounded-lg text-xs font-extrabold bg-slate-800 text-slate-200 cursor-pointer shrink-0">📖 מדריך וסמלים</button>
-                <button data-a11y-tab="statement" role="tab" class="a11y-tab-btn px-2.5 py-1.5 rounded-lg text-xs font-extrabold bg-slate-800 text-slate-200 cursor-pointer shrink-0">📜 הצהרת נגישות</button>
+                <button data-a11y-tab="motor" role="tab" aria-selected="true" aria-controls="a11y-panel-motor" class="a11y-tab-btn px-2.5 py-1.5 rounded-lg text-xs font-extrabold bg-amber-400 text-slate-950 cursor-pointer shrink-0">🎮 שליטה ואיטי</button>
+                <button data-a11y-tab="sensory" role="tab" aria-selected="false" aria-controls="a11y-panel-sensory" class="a11y-tab-btn px-2.5 py-1.5 rounded-lg text-xs font-extrabold bg-slate-800 text-slate-200 cursor-pointer shrink-0">👁️ ראייה ושמע</button>
+                <button data-a11y-tab="help" role="tab" aria-selected="false" aria-controls="a11y-panel-help" class="a11y-tab-btn px-2.5 py-1.5 rounded-lg text-xs font-extrabold bg-slate-800 text-slate-200 cursor-pointer shrink-0">📖 מדריך וסמלים</button>
+                <button data-a11y-tab="statement" role="tab" aria-selected="false" aria-controls="a11y-panel-statement" class="a11y-tab-btn px-2.5 py-1.5 rounded-lg text-xs font-extrabold bg-slate-800 text-slate-200 cursor-pointer shrink-0">📜 הצהרת נגישות</button>
+                <button data-a11y-tab="privacy" role="tab" aria-selected="false" aria-controls="a11y-panel-privacy" class="a11y-tab-btn px-2.5 py-1.5 rounded-lg text-xs font-extrabold bg-slate-800 text-slate-200 cursor-pointer shrink-0">🔒 פרטיות ושמירות</button>
             </div>
 
             <div class="scrollable-overlay flex-1 overflow-y-auto pt-3 space-y-2.5 text-right text-xs">
@@ -1148,7 +1152,29 @@
                     <p><strong>התאמות קיימות במשחק:</strong> שליטה מלאה במקלדת ומיפוי מקשים מותאם, תמיכה בבקרי Gamepad, חלופת לחיצה ללא גרירה, מצב יד אחת, כפתורי מגע מוגדלים 50/50 והחלפת צדדים, קצב משחק איטי (70%/50%), קפיצה אוטומטית ומניעת נפילה לאימון, כתוביות חזותיות לחירשים, קריינות קולית חיה ושכבת ARIA לקוראי מסך (TalkBack/NVDA), מצבי ניגודיות גבוהה, עיוורון צבעים והפחתת תנועה.</p>
                     <p><strong>מגבלות ידועות:</strong> אזור המשחק התלת-ממדי (WebGL) מלווה בשכבת תיאור קולי ו-ARIA חיה; חלק מהאפקטים התלת-ממדיים מתאימים יותר לחוויית 2D במצב ניגודיות גבוהה.</p>
                     <p><strong>פרטי פנייה ורכז נגישות:</strong> נתקלתם בבעיית נגישות? נשמח לטפל בה בהקדם. פנו אלינו בדוא"ל: <span class="text-amber-300 font-mono">accessibility@herotowerclimb.app</span> (מענה תוך 5 ימי עסקים).</p>
-                    <p class="text-[10px] text-slate-400">גרסה שנבדקה: v5.2 • תאריך עדכון ההצהרה: 28/11/2026</p>
+                    <p class="text-[10px] text-slate-400">גרסה שנבדקה: v5.3 • תאריך עדכון ההצהרה: 28/11/2026</p>
+                </div>
+
+                <!-- TAB 5: PRIVACY POLICY, CONTROLS OPACITY & SAVE BACKUP/EXPORT/ERASE -->
+                <div id="a11y-panel-privacy" class="hidden space-y-2.5 bg-slate-900/90 border border-slate-700 rounded-xl p-3 leading-relaxed">
+                    <h3 class="font-black text-emerald-300 text-sm">🔒 מדיניות פרטיות, שקיפות וניהול נתונים</h3>
+                    <p><strong>שמירת נתונים:</strong> התקדמות המשחק והגדרות נשמרות מקומית במכשירך (<code>localStorage</code> וגיבוי <code>IndexedDB</code>). ניתן לשחק כאורח אנונימי ללא הזנת שם אישי.</p>
+                    <p><strong>חדרי חברים (P2P):</strong> מצב מרובה-משתתפים משתמש בחיבור ישיר מוצפן (WebRTC / PeerJS) להעברת מיקום הדמות וקוד החדר בלבד.</p>
+                    <p><strong>שקיפות תיבת גיבור (900 🪙):</strong> מעניקה תמיד גיבור שעדיין לא ברשותך (סיכויים: נדיר/מקורי 55%, אפי 32%, אגדי 13%).</p>
+                    <div class="bg-slate-950/80 border border-slate-800 rounded-xl px-3 py-2">
+                        <div class="flex justify-between font-bold mb-1">
+                            <span>🎛️ שקיפות כפתורי מגע (Controls Opacity):</span>
+                            <span id="a11y-opacity-lbl" class="text-cyan-300">92%</span>
+                        </div>
+                        <input id="a11y-opacity-slider" type="range" min="35" max="100" value="92" class="w-full">
+                    </div>
+                    <div class="grid grid-cols-2 gap-1.5 pt-1">
+                        <button id="btn-export-save" class="py-2 px-2 rounded-xl bg-cyan-600/30 hover:bg-cyan-600/50 border border-cyan-400 text-cyan-200 font-extrabold text-xs cursor-pointer">📤 ייצא גיבוי שמירה</button>
+                        <button id="btn-import-save" class="py-2 px-2 rounded-xl bg-indigo-600/30 hover:bg-indigo-600/50 border border-indigo-400 text-indigo-200 font-extrabold text-xs cursor-pointer">📥 ייבא גיבוי שמירה</button>
+                    </div>
+                    <button id="btn-erase-all-data" class="w-full py-2 rounded-xl bg-rose-950/80 hover:bg-rose-900 border border-rose-500 text-rose-200 font-extrabold text-xs cursor-pointer">
+                        🗑️ מחק את כל הנתונים ואפס חשבון
+                    </button>
                 </div>
             </div>
         </div>
@@ -1239,6 +1265,16 @@
                         this.lastFpsAvg = Math.round(this.fpsSum / this.fpsFrames);
                         if (this.lastFpsAvg < 24) {
                             this.log("PERF", `Low FPS detected: avg=${this.lastFpsAvg} min=${Math.round(this.minFps)}`);
+                            this._lowFpsStreaks = (this._lowFpsStreaks || 0) + 1;
+                            if (this._lowFpsStreaks >= 2 && typeof SaveManager !== "undefined" && SaveManager.state.mode === "3D" && SaveManager.state.settings.quality3D !== "low") {
+                                const nextQ = SaveManager.state.settings.quality3D === "high" ? "medium" : "low";
+                                SaveManager.state.settings.quality3D = nextQ;
+                                if (typeof renderer3D !== "undefined" && renderer3D) renderer3D.applyQuality(nextQ);
+                                this.log("PERF", `Auto-scaled 3D quality down to ${nextQ} for smooth FPS`);
+                                this._lowFpsStreaks = 0;
+                            }
+                        } else {
+                            this._lowFpsStreaks = 0;
                         }
                         this.fpsSum = 0;
                         this.fpsFrames = 0;
@@ -1283,6 +1319,33 @@
             }
         };
         DebugLogger.init();
+
+        const SecurityUtils = {
+            escapeHTML(str) {
+                return String(str ?? "").replace(/[&<>"']/g, ch => ({
+                    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+                }[ch]));
+            },
+            sanitizeName(raw, fallback = "שחקן") {
+                const cleaned = String(raw ?? "").replace(/[<>&"'`]/g, "").replace(/\s+/g, " ").trim().slice(0, 18);
+                return cleaned || fallback;
+            },
+            clampNum(val, min, max, fallback = 0) {
+                const n = Number(val);
+                if (!Number.isFinite(n)) return fallback;
+                return Math.max(min, Math.min(max, n));
+            },
+            disposeObject3D(root) {
+                if (!root || !root.traverse) return;
+                root.traverse(obj => {
+                    if (obj.geometry && obj.geometry.dispose) obj.geometry.dispose();
+                    if (obj.material) {
+                        if (Array.isArray(obj.material)) obj.material.forEach(m => m && m.dispose && m.dispose());
+                        else if (obj.material.dispose) obj.material.dispose();
+                    }
+                });
+            }
+        };
 
         // =========================================================================
         // 1. LAYER 1: WORLD CONFIG, 90 HEROES, UPGRADES, PASS & ECONOMY DATA
@@ -1685,13 +1748,22 @@
                 } catch (e) {}
             },
             load() {
+                const tryParse = (raw) => {
+                    if (!raw) return null;
+                    try { const p = JSON.parse(raw); return (p && typeof p === "object") ? p : null; } catch (e) { return null; }
+                };
                 try {
-                    const rawV4 = localStorage.getItem("htc_master_v4") || localStorage.getItem("htc_master_v3");
-                    if (rawV4) {
-                        const parsed = JSON.parse(rawV4);
+                    const parsed = tryParse(localStorage.getItem("htc_master_v4"))
+                        || tryParse(localStorage.getItem("htc_master_v4_bak"))
+                        || tryParse(localStorage.getItem("htc_master_v3"));
+                    if (parsed) {
                         this.state = {
                             ...this.state,
                             ...parsed,
+                            schemaVersion: 5,
+                            coins: Math.max(0, Math.floor(SecurityUtils.clampNum(parsed.coins, 0, 99999999, 150))),
+                            gems: Math.max(0, Math.floor(SecurityUtils.clampNum(parsed.gems, 0, 9999999, 20))),
+                            bestFloor: Math.max(1, Math.floor(SecurityUtils.clampNum(parsed.bestFloor, 1, 999999, 1))),
                             vip: { ...this.state.vip, ...(parsed.vip || {}) },
                             upgrades: { ...this.state.upgrades, ...(parsed.upgrades || {}) },
                             daily: { ...this.state.daily, ...(parsed.daily || {}) },
@@ -1703,10 +1775,15 @@
                                 keyMap: { ...this.state.a11y.keyMap, ...((parsed.a11y && parsed.a11y.keyMap) || {}) }
                             },
                             stats: { ...this.state.stats, ...(parsed.stats || {}) },
-                            user: { ...this.state.user, ...(parsed.user || {}) }
+                            user: {
+                                ...this.state.user,
+                                ...(parsed.user || {}),
+                                name: SecurityUtils.sanitizeName(parsed.user?.name, "שחקן אורח")
+                            }
                         };
                     }
                 } catch (e) { console.warn("Save load fallback", e); }
+                if (!Array.isArray(this.state.unlockedHeroes)) this.state.unlockedHeroes = ["bubble_djinn"];
                 if (!this.state.unlockedHeroes.includes("bubble_djinn")) {
                     this.state.unlockedHeroes.push("bubble_djinn");
                 }
@@ -1716,10 +1793,42 @@
             },
             save() {
                 try {
+                    this.state.schemaVersion = 5;
+                    const nowTs = Date.now();
+                    if (!this.state.lastSavedAt || nowTs > this.state.lastSavedAt) {
+                        this.state.lastSavedAt = nowTs;
+                    }
+                    const prevGood = localStorage.getItem("htc_master_v4");
                     const serialized = JSON.stringify(this.state);
+                    if (prevGood) localStorage.setItem("htc_master_v4_bak", prevGood);
                     localStorage.setItem("htc_master_v4", serialized);
                     this.backupToIndexedDB(serialized);
                 } catch (e) { console.warn("Save write failed", e); }
+            },
+            exportSaveString() {
+                this.save();
+                return JSON.stringify(this.state, null, 2);
+            },
+            importSaveString(jsonStr) {
+                const parsed = JSON.parse(jsonStr);
+                if (!parsed || typeof parsed !== "object" || !Array.isArray(parsed.unlockedHeroes)) {
+                    throw new Error("Invalid save format");
+                }
+                localStorage.setItem("htc_master_v4", JSON.stringify(parsed));
+                this.load();
+                this.save();
+            },
+            eraseAllData() {
+                try {
+                    localStorage.removeItem("htc_master_v4");
+                    localStorage.removeItem("htc_master_v4_bak");
+                    localStorage.removeItem("htc_master_v3");
+                    localStorage.removeItem("htc_onboarded_v1");
+                    localStorage.removeItem("htc_debug_logs_v1");
+                    if (typeof indexedDB !== "undefined" && indexedDB.deleteDatabase) {
+                        indexedDB.deleteDatabase("htc_backup_db");
+                    }
+                } catch (e) {}
             },
             getUpgradeCost(upgId) {
                 const cfg = UPGRADES_CONFIG.find(u => u.id === upgId);
@@ -2128,6 +2237,7 @@
             },
 
             purchaseSKU(sku, onComplete) {
+                if (this.purchaseInFlight) return;
                 // Hook point for Stripe Checkout / Google Play Billing / CrazyGames Data / Telegram Stars
                 const catalog = {
                     starter_vip: { title: "חבילת VIP מייסדים", price: "₪10.90" },
@@ -2143,14 +2253,17 @@
                     if (h) item = { title: `גיבור מיתי: ${h.name} (${h.heb || ""}) 👑`, price: "$1.50 (₪5.50)" };
                 }
                 if (!item) return;
+                this.purchaseInFlight = true;
 
                 const modal = document.createElement("div");
+                modal.setAttribute?.("role", "dialog");
+                modal.setAttribute?.("aria-modal", "true");
                 modal.className = "fixed inset-0 bg-slate-950/92 z-[120] flex items-center justify-center p-4 text-center";
                 modal.innerHTML = `
                     <div class="glass-panel p-5 rounded-2xl max-w-xs w-full border-emerald-400">
                         <div class="text-3xl mb-2">💳</div>
-                        <h3 class="font-extrabold text-white text-sm mb-1">${item.title}</h3>
-                        <div class="text-emerald-300 font-black text-lg mb-2">${item.price}</div>
+                        <h3 class="font-extrabold text-white text-sm mb-1">${SecurityUtils.escapeHTML(item.title)}</h3>
+                        <div class="text-emerald-300 font-black text-lg mb-2">${SecurityUtils.escapeHTML(item.price)}</div>
                         <p class="text-[11px] text-slate-300 mb-4">שער תשלום מאובטח (Sandbox פעיל לבדיקה מיידית)</p>
                         <div class="flex gap-2">
                             <button id="iap-confirm" class="flex-1 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs cursor-pointer">אשר רכישה ✓</button>
@@ -2159,8 +2272,9 @@
                     </div>
                 `;
                 document.body.appendChild(modal);
-                modal.querySelector("#iap-cancel").onclick = () => modal.remove();
+                modal.querySelector("#iap-cancel").onclick = () => { this.purchaseInFlight = false; modal.remove(); };
                 modal.querySelector("#iap-confirm").onclick = () => {
+                    this.purchaseInFlight = false;
                     modal.remove();
                     SoundEngine.fanfare();
                     this.happyTime();
@@ -2383,12 +2497,34 @@
                 }, 11000);
             },
 
+            validatePacket(data) {
+                if (!data || typeof data !== "object" || data.sender === this.peerId) return false;
+                if (!this._seenIds) this._seenIds = new Set();
+                if (!this._rateBuckets) this._rateBuckets = new Map();
+                if (data.msgId) {
+                    if (this._seenIds.has(data.msgId)) return false;
+                    this._seenIds.add(data.msgId);
+                    if (this._seenIds.size > 400) {
+                        const first = this._seenIds.values().next().value;
+                        this._seenIds.delete(first);
+                    }
+                }
+                const now = Date.now();
+                const senderKey = String(data.sender || "anon");
+                const bucket = this._rateBuckets.get(senderKey) || { count: 0, resetAt: now + 1000 };
+                if (now > bucket.resetAt) { bucket.count = 0; bucket.resetAt = now + 1000; }
+                bucket.count++;
+                this._rateBuckets.set(senderKey, bucket);
+                if (bucket.count > 40) return false; // Rate-limit spam
+                return true;
+            },
+
             bindDataConn(conn, onOpenCb) {
                 conn.on("open", () => {
                     if (onOpenCb) onOpenCb();
                 });
                 conn.on("data", (data) => {
-                    if (!data || data.sender === this.peerId) return;
+                    if (!this.validatePacket(data)) return;
                     // Host relays WebRTC packets from one guest to all other guests (up to 5 players)
                     if (this.isHost && this.conns.length > 1) {
                         for (const c of this.conns) {
@@ -2409,7 +2545,9 @@
 
             send(type, payload = {}) {
                 if (!this.roomCode && type !== "quick_seek") return;
+                this._seq = (this._seq || 0) + 1;
                 const packet = {
+                    msgId: `${this.peerId}_${this._seq}`,
                     sender: this.peerId,
                     roomCode: this.roomCode,
                     type,
@@ -5967,7 +6105,10 @@
             updateMusicBtnIcon() {
                 const btn = document.getElementById("hud-music-btn");
                 if (!btn) return;
-                btn.textContent = SaveManager.state.settings.musicMuted ? "🔇" : "🎵";
+                const muted = !!SaveManager.state.settings.musicMuted;
+                btn.textContent = muted ? "🔇" : "🎵";
+                btn.setAttribute?.("aria-pressed", muted ? "false" : "true");
+                btn.setAttribute?.("aria-label", muted ? "מוזיקה מושתקת, לחץ להפעלה" : "מוזיקה מופעלת, לחץ להשתקה");
             },
 
             refreshAuthUI() {
@@ -6507,7 +6648,10 @@
                     mount3D.classList.remove("hidden");
                     c2D.classList.add("hidden");
                     toggleBtn.textContent = "3D ↻";
-                    if (this.inspectorMesh) this.inspectorScene.remove(this.inspectorMesh);
+                    if (this.inspectorMesh) {
+                        this.inspectorScene.remove(this.inspectorMesh);
+                        SecurityUtils.disposeObject3D(this.inspectorMesh);
+                    }
                     this.inspectorMesh = ProceduralHero3DBuilder.build(hero);
                     this.inspectorScene.add(this.inspectorMesh);
                 } else {
@@ -7025,9 +7169,10 @@
                     listEl.innerHTML = roster.map((pl, i) => {
                         const isMe = pl.id === LivePvPBus.peerId;
                         const hero = HERO_ROSTER.find(h => h.id === pl.heroId) || HERO_ROSTER[0];
+                        const safeName = SecurityUtils.escapeHTML(SecurityUtils.sanitizeName(pl.name, "שחקן"));
                         return `<div class="flex items-center justify-between px-2 py-1 rounded bg-slate-900/90 border border-slate-800">
-                            <span class="font-bold text-white">${i + 1}. ${pl.name} ${pl.isHost ? "👑" : ""} ${isMe ? "<span class='text-cyan-300'>(אתה)</span>" : ""}</span>
-                            <span class="text-[10px] text-amber-300">${hero.name}</span>
+                            <span class="font-bold text-white">${i + 1}. ${safeName} ${pl.isHost ? "👑" : ""} ${isMe ? "<span class='text-cyan-300'>(אתה)</span>" : ""}</span>
+                            <span class="text-[10px] text-amber-300">${SecurityUtils.escapeHTML(hero.name)}</span>
                         </div>`;
                     }).join("");
                 }
@@ -7082,9 +7227,11 @@
                             return;
                         }
                         LivePvPBus.isLivePeer = true;
+                        const cleanGuestName = SecurityUtils.sanitizeName(msg.guestName, "חבר");
+                        const validGuestHero = HERO_ROSTER.some(h => h.id === msg.guestHero) ? msg.guestHero : "bubble_djinn";
                         if (!this.roomRoster.some(p => p.id === msg.sender)) {
-                            this.roomRoster.push({ id: msg.sender, name: msg.guestName || "חבר", heroId: msg.guestHero || "bubble_djinn", isHost: false });
-                            this.showPopup(`🎉 ${msg.guestName || "חבר"} הצטרף לחדר! (${this.roomRoster.length}/5)`, "#4ade80");
+                            this.roomRoster.push({ id: msg.sender, name: cleanGuestName, heroId: validGuestHero, isHost: false });
+                            this.showPopup(`🎉 ${cleanGuestName} הצטרף לחדר! (${this.roomRoster.length}/5)`, "#4ade80");
                         }
                         LivePvPBus.send("room_roster", { players: this.roomRoster });
                         this.renderRoomLobbyRoster();
@@ -7113,18 +7260,22 @@
                         this.showPopup(`⚔️ הקרב התחיל עם ${peersList.length} שחקנים!`, "#4ade80");
                         this.startRun({ isPvP: true, seed: msg.seed, oppName: msg.hostName, oppHeroId: msg.hostHero, isHumanPeer: true, peers: peersList });
                     } else if (msg.type === "state_sync" && game.isPvP) {
+                        const sx = SecurityUtils.clampNum(msg.x, -40, WORLD_CONFIG.logicalWidth + 40, 360);
+                        const sy = SecurityUtils.clampNum(msg.y, -9999999, WORLD_CONFIG.logicalHeight + 200, 500);
+                        const sFloor = Math.floor(SecurityUtils.clampNum(msg.floor, 1, 99999, 1));
+                        const sHero = HERO_ROSTER.some(h => h.id === msg.heroId) ? msg.heroId : "bubble_djinn";
                         const rival = game.peers?.get(msg.sender);
                         if (rival) {
-                            rival.x = msg.x;
-                            rival.y = msg.y;
-                            rival.floor = msg.floor;
-                            rival.heroId = msg.heroId;
+                            rival.x = sx;
+                            rival.y = sy;
+                            rival.floor = sFloor;
+                            rival.heroId = sHero;
                         }
                         if (game.opponent.isHuman && (!game.peers || game.peers.size <= 1)) {
-                            game.opponent.x = msg.x;
-                            game.opponent.y = msg.y;
-                            game.opponent.floor = msg.floor;
-                            game.opponent.heroId = msg.heroId;
+                            game.opponent.x = sx;
+                            game.opponent.y = sy;
+                            game.opponent.floor = sFloor;
+                            game.opponent.heroId = sHero;
                         }
                         this.updateHUD();
                     } else if (msg.type === "attack" && game.state === "PLAYING" && game.isPvP) {
@@ -7353,12 +7504,13 @@
 
                 // Auth
                 document.getElementById("btn-google-login").onclick = () => {
-                    const inputName = prompt("הכנס שם שחקן לסנכרון הענן ולוח השיאים:", "HeroPlayer_IL");
-                    if (inputName && inputName.trim()) {
-                        SaveManager.state.user = { isGuest: false, name: inputName.trim(), email: "player@gmail.com", uid: "g_" + Date.now() };
+                    const inputName = prompt("הכנס כינוי שחקן (ללא צורך בשם אמיתי):", "HeroPlayer_IL");
+                    const cleanName = SecurityUtils.sanitizeName(inputName, "");
+                    if (cleanName) {
+                        SaveManager.state.user = { isGuest: false, name: cleanName, email: "", uid: "g_" + Date.now() };
                         SaveManager.save();
                         this.refreshAuthUI();
-                        this.showPopup(`ברוך הבא, ${inputName.trim()}! ✅`, "#4ade80");
+                        this.showPopup(`ברוך הבא, ${cleanName}! ✅`, "#4ade80");
                     }
                 };
                 document.getElementById("btn-guest-logout").onclick = () => {
@@ -7859,12 +8011,14 @@
                     );
                 };
 
-                // Accessibility Modal & Controls
+                // Accessibility Modal & Controls (Focus Return, ARIA Tabs, Privacy & Save Export/Import/Erase)
                 const openA11yModal = () => {
+                    this.lastModalTrigger = document.activeElement;
                     if (game.state === "PLAYING" && !game.isPvP) game.state = "PAUSED";
                     document.getElementById("settings-modal")?.classList.add("hidden");
                     this.refreshA11yUI();
                     document.getElementById("accessibility-modal")?.classList.remove("hidden");
+                    try { if (window.history?.pushState) window.history.pushState({ modal: "a11y" }, ""); } catch (e) {}
                     document.getElementById("close-a11y-btn")?.focus();
                 };
                 document.getElementById("hud-a11y-btn").onclick = openA11yModal;
@@ -7875,21 +8029,69 @@
                     if (game.state === "PAUSED" && document.getElementById("pause-overlay").classList.contains("hidden")) {
                         game.state = "PLAYING";
                     }
+                    this.lastModalTrigger?.focus?.();
                 };
                 document.querySelectorAll(".a11y-tab-btn").forEach(tab => {
                     tab.onclick = () => {
                         const target = tab.dataset.a11yTab;
                         document.querySelectorAll(".a11y-tab-btn").forEach(t => {
                             const active = t.dataset.a11yTab === target;
+                            t.setAttribute?.("aria-selected", active ? "true" : "false");
                             t.className = `a11y-tab-btn px-2.5 py-1.5 rounded-lg text-xs font-extrabold cursor-pointer shrink-0 ${
                                 active ? "bg-amber-400 text-slate-950" : "bg-slate-800 text-slate-200"
                             }`;
                         });
-                        for (const p of ["motor", "sensory", "help", "statement"]) {
+                        for (const p of ["motor", "sensory", "help", "statement", "privacy"]) {
                             document.getElementById(`a11y-panel-${p}`)?.classList.toggle("hidden", p !== target);
                         }
                     };
                 });
+                const opacSlider = document.getElementById("a11y-opacity-slider");
+                if (opacSlider) {
+                    const initOp = Math.round((SaveManager.state.a11y.controlsOpacity ?? 0.92) * 100);
+                    opacSlider.value = initOp;
+                    const opLbl = document.getElementById("a11y-opacity-lbl");
+                    if (opLbl) opLbl.textContent = `${initOp}%`;
+                    opacSlider.oninput = e => {
+                        const v = Number(e.target.value);
+                        SaveManager.state.a11y.controlsOpacity = v / 100;
+                        SaveManager.save();
+                        if (opLbl) opLbl.textContent = `${v}%`;
+                        const tc = document.getElementById("touch-controls");
+                        if (tc) tc.style.opacity = String(v / 100);
+                    };
+                }
+                document.getElementById("btn-export-save").onclick = () => {
+                    const data = SaveManager.exportSaveString();
+                    const blob = new Blob([data], { type: "application/json;charset=utf-8" });
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement("a");
+                    a.href = url;
+                    a.download = `hero-tower-save-${Date.now()}.json`;
+                    a.click();
+                    setTimeout(() => URL.revokeObjectURL(url), 1000);
+                    this.showPopup("📤 גיבוי השמירה ירד בהצלחה!", "#38bdf8");
+                };
+                document.getElementById("btn-import-save").onclick = () => {
+                    const raw = prompt("הדבק כאן את תוכן קובץ הגיבוי (JSON):");
+                    if (!raw) return;
+                    try {
+                        SaveManager.importSaveString(raw);
+                        A11yManager.applyVisualSettings();
+                        this.refreshMenuHeroCard();
+                        this.updateHUD();
+                        this.refreshA11yUI();
+                        this.showPopup("📥 השמירה שוחזרה בהצלחה!", "#4ade80");
+                    } catch (e) {
+                        this.showPopup("❌ קובץ גיבוי לא תקין!", "#f43f5e");
+                    }
+                };
+                document.getElementById("btn-erase-all-data").onclick = () => {
+                    if (typeof confirm === "function" && !confirm("האם אתה בטוח שברצונך למחוק את כל הנתונים והגיבורים לצמיתות?")) return;
+                    SaveManager.eraseAllData();
+                    this.showPopup("🗑️ כל הנתונים נמחקו", "#f43f5e");
+                    if (typeof location !== "undefined" && location.reload) setTimeout(() => location.reload(), 500);
+                };
                 const bindA11yToggle = (id, key) => {
                     const el = document.getElementById(id);
                     if (!el) return;
@@ -7944,13 +8146,38 @@
                     };
                 });
 
-                // Keyboard Controls (Supports Custom Rebindings & Escape Modal Close)
-                const anyModalOpen = () => {
-                    const ids = ["shop-modal", "upgrades-modal", "daily-modal", "missions-modal", "vip-modal", "settings-modal", "pvp-modal", "parity-modal", "gamemode-modal", "accessibility-modal"];
-                    return ids.some(id => !document.getElementById(id).classList.contains("hidden"));
-                };
+                // True Modal Focus Trap, Escape Close & Android Back-Button (popstate) Support
+                const MODAL_IDS = ["accessibility-modal", "shop-modal", "upgrades-modal", "daily-modal", "missions-modal", "vip-modal", "settings-modal", "pvp-modal", "parity-modal", "gamemode-modal"];
+                const getOpenModal = () => MODAL_IDS.map(id => document.getElementById(id)).find(el => el && !el.classList.contains("hidden")) || null;
+                const anyModalOpen = () => !!getOpenModal();
+
+                window.addEventListener("popstate", () => {
+                    const openM = getOpenModal();
+                    if (openM) {
+                        openM.classList.add("hidden");
+                        this.lastModalTrigger?.focus?.();
+                    }
+                });
 
                 window.addEventListener("keydown", e => {
+                    if (e.code === "Tab") {
+                        const openM = getOpenModal();
+                        if (openM && openM.querySelectorAll) {
+                            const focusables = Array.from(openM.querySelectorAll('button:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])'))
+                                .filter(el => !el.classList?.contains("hidden"));
+                            if (focusables.length > 0) {
+                                const first = focusables[0];
+                                const last = focusables[focusables.length - 1];
+                                if (e.shiftKey && document.activeElement === first) {
+                                    e.preventDefault();
+                                    last.focus();
+                                } else if (!e.shiftKey && document.activeElement === last) {
+                                    e.preventDefault();
+                                    first.focus();
+                                }
+                            }
+                        }
+                    }
                     if (A11yManager.rebindingAction) {
                         e.preventDefault();
                         if (e.code !== "Escape") {
@@ -7965,9 +8192,8 @@
                     SoundEngine.init();
                     const km = SaveManager.state.a11y?.keyMap || {};
                     if (e.code === "Escape" && anyModalOpen()) {
-                        for (const id of ["accessibility-modal", "shop-modal", "upgrades-modal", "daily-modal", "missions-modal", "vip-modal", "settings-modal", "pvp-modal", "parity-modal", "gamemode-modal"]) {
-                            document.getElementById(id)?.classList.add("hidden");
-                        }
+                        MODAL_IDS.forEach(id => document.getElementById(id)?.classList.add("hidden"));
+                        this.lastModalTrigger?.focus?.();
                         return;
                     }
                     if (["KeyP", "Escape", km.pause].includes(e.code)) {
@@ -8112,6 +8338,51 @@
                     window.addEventListener("mouseup", () => {
                         if (isMouseDragging) resetJoystick();
                     });
+
+                    // Unified Pointer Events + setPointerCapture + Blur/Visibility Sticky-Key Prevention
+                    let activePointerId = null;
+                    joyZone.addEventListener("pointerdown", e => {
+                        if (e.target && e.target.closest && e.target.closest("#tap-move-controls")) return;
+                        SoundEngine.init();
+                        activePointerId = e.pointerId;
+                        try { joyZone.setPointerCapture?.(e.pointerId); } catch (err) {}
+                        joyKnob.classList.add("dragging");
+                        updateJoystick(e.clientX);
+                    });
+                    joyZone.addEventListener("pointermove", e => {
+                        if (activePointerId !== null && e.pointerId === activePointerId) {
+                            updateJoystick(e.clientX);
+                        }
+                    });
+                    const endPtr = e => {
+                        if (activePointerId !== null && e.pointerId === activePointerId) {
+                            activePointerId = null;
+                            resetJoystick();
+                        }
+                    };
+                    joyZone.addEventListener("pointerup", endPtr);
+                    joyZone.addEventListener("pointercancel", endPtr);
+
+                    const resetAllInputs = () => {
+                        activePointerId = null;
+                        resetJoystick();
+                        game.keys.left = false;
+                        game.keys.right = false;
+                        game.keys.analogX = 0;
+                        game.keys.jumpHeld = false;
+                    };
+                    window.addEventListener("blur", resetAllInputs);
+                    window.addEventListener("pagehide", resetAllInputs);
+                    if (typeof document !== "undefined" && typeof document.addEventListener === "function") {
+                        document.addEventListener("visibilitychange", () => {
+                            resetAllInputs();
+                            if (document.hidden && game.state === "PLAYING" && !game.isPvP) {
+                                togglePause();
+                            } else if (!document.hidden && typeof lastTime !== "undefined") {
+                                lastTime = performance.now();
+                            }
+                        });
+                    }
                 }
             }
         };
