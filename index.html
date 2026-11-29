@@ -5179,8 +5179,22 @@
                 this.badgeCache = new FloorNumberCache3D();
 
                 this.scene = new THREE.Scene();
-                this.scene.background = new THREE.Color("#1a0b2e");
-                this.scene.fog = new THREE.FogExp2("#1a0b2e", 0.013);
+                this.scene.background = new THREE.Color("#1e0b36");
+                this.scene.fog = new THREE.FogExp2("#1e0b36", 0.004);
+
+                // 2D-style vibrant vertical sky gradient backdrop behind the 3D tower
+                this.skyCanvas = document.createElement("canvas");
+                this.skyCanvas.width = 4;
+                this.skyCanvas.height = 256;
+                this.skyTex = new THREE.CanvasTexture(this.skyCanvas);
+                this.skyBackdropMesh = new THREE.Mesh(
+                    new THREE.PlaneGeometry(180, 120),
+                    new THREE.MeshBasicMaterial({ map: this.skyTex, depthWrite: false, fog: false })
+                );
+                this.skyBackdropMesh.position.set(0, 0, -45);
+                this.skyBackdropMesh.renderOrder = -10;
+                this.lastSkyBiome = null;
+                this.scene.add(this.skyBackdropMesh);
 
                 this.camera = new THREE.PerspectiveCamera(50, WORLD_CONFIG.logicalWidth / WORLD_CONFIG.logicalHeight, 0.1, 220);
                 this.camera.position.set(0, 2, 23.5);
@@ -5308,35 +5322,41 @@
                 this.oppMesh = null;
                 this.oppHeroId = null;
 
-                // Animated 3D Molten Lava & Cryo Wave (Procedural Magma Texture + Bright Crest + Rising Embers, fog:false so purple fog never turns it pink!)
+                // Animated 3D Wavy Lava & Cryo Wave (Matches crisp 2D wavy silhouette + clean fiery gradient!)
                 this.lavaMagmaTex = this.createLavaTexture(false);
                 this.lavaIceTex = this.createLavaTexture(true);
                 this.lavaMat = new THREE.MeshBasicMaterial({
                     map: this.lavaMagmaTex,
                     color: "#ffffff",
+                    transparent: true,
+                    opacity: 0.96,
                     fog: false
                 });
-                this.lavaMesh = new THREE.Mesh(new THREE.BoxGeometry(halfArenaW * 6, 36, 9), this.lavaMat);
+                this.lavaGeo = new THREE.PlaneGeometry(halfArenaW * 6, 36, 48, 1);
+                this.lavaMesh = new THREE.Mesh(this.lavaGeo, this.lavaMat);
+                this.lavaMesh.renderOrder = 2;
 
                 this.lavaCrestMat = new THREE.MeshBasicMaterial({
-                    color: "#fde047",
+                    color: "#fef08a",
                     transparent: true,
-                    opacity: 0.92,
+                    opacity: 0.98,
                     fog: false
                 });
-                this.lavaCrestMesh = new THREE.Mesh(new THREE.BoxGeometry(halfArenaW * 6, 0.42, 9.2), this.lavaCrestMat);
+                this.lavaCrestGeo = new THREE.PlaneGeometry(halfArenaW * 6, 0.24, 48, 1);
+                this.lavaCrestMesh = new THREE.Mesh(this.lavaCrestGeo, this.lavaCrestMat);
+                this.lavaCrestMesh.renderOrder = 3;
 
                 this.lavaEmbers = [];
-                const emberGeo = new THREE.SphereGeometry(0.18, 8, 8);
-                for (let i = 0; i < 14; i++) {
+                const emberGeo = new THREE.SphereGeometry(0.15, 8, 8);
+                for (let i = 0; i < 12; i++) {
                     const eMat = new THREE.MeshBasicMaterial({ color: i % 2 === 0 ? "#fef08a" : "#fb923c", transparent: true, opacity: 0.9, fog: false });
                     const eMesh = new THREE.Mesh(emberGeo, eMat);
                     eMesh.visible = false;
                     this.scene.add(eMesh);
-                    this.lavaEmbers.push({ mesh: eMesh, mat: eMat, x: (i - 6.5) * 1.6, phase: i * 0.73, speed: 1.4 + (i % 4) * 0.35 });
+                    this.lavaEmbers.push({ mesh: eMesh, mat: eMat, x: (i - 5.5) * 1.8, phase: i * 0.73, speed: 1.4 + (i % 4) * 0.35 });
                 }
 
-                this.lavaLight = new THREE.PointLight("#ff7b00", 2.2, 26);
+                this.lavaLight = new THREE.PointLight("#ff7b00", 2.0, 26);
                 this.scene.add(this.lavaMesh, this.lavaCrestMesh, this.lavaLight);
 
                 this.applyQuality(SaveManager.state.settings.quality3D);
@@ -5344,65 +5364,27 @@
 
             createLavaTexture(isIce) {
                 const c = document.createElement("canvas");
-                c.width = 256;
+                c.width = 4;
                 c.height = 256;
                 const ctx = c.getContext("2d");
                 if (ctx) {
                     const grad = ctx.createLinearGradient(0, 0, 0, 256);
                     if (isIce) {
-                        grad.addColorStop(0, "#ecfeff");
-                        grad.addColorStop(0.25, "#22d3ee");
-                        grad.addColorStop(0.7, "#0284c7");
-                        grad.addColorStop(1, "#0c4a6e");
+                        grad.addColorStop(0, "#67e8f9");
+                        grad.addColorStop(0.14, "#22d3ee");
+                        grad.addColorStop(0.55, "#0e7490");
+                        grad.addColorStop(1, "#083344");
                     } else {
-                        grad.addColorStop(0, "#fef08a");
-                        grad.addColorStop(0.18, "#f97316");
-                        grad.addColorStop(0.55, "#dc2626");
+                        grad.addColorStop(0, "#fde047");
+                        grad.addColorStop(0.08, "#fb923c");
+                        grad.addColorStop(0.24, "#ef4444");
+                        grad.addColorStop(0.65, "#b91c1c");
                         grad.addColorStop(1, "#7f1d1d");
                     }
                     ctx.fillStyle = grad;
-                    ctx.fillRect(0, 0, 256, 256);
-
-                    // Swirling molten veins & bright magma hotspots
-                    for (let i = 0; i < 42; i++) {
-                        const x = (i * 53) % 256;
-                        const y = (i * 37) % 256;
-                        const r = 14 + (i % 5) * 8;
-                        const rg = ctx.createRadialGradient(x, y, 2, x, y, r);
-                        if (isIce) {
-                            rg.addColorStop(0, "rgba(236, 254, 255, 0.9)");
-                            rg.addColorStop(0.5, "rgba(34, 211, 238, 0.5)");
-                            rg.addColorStop(1, "rgba(2, 132, 199, 0)");
-                        } else {
-                            rg.addColorStop(0, i % 3 === 0 ? "rgba(254, 240, 138, 0.95)" : "rgba(251, 146, 60, 0.85)");
-                            rg.addColorStop(0.55, "rgba(239, 68, 68, 0.45)");
-                            rg.addColorStop(1, "rgba(127, 29, 29, 0)");
-                        }
-                        ctx.fillStyle = rg;
-                        ctx.beginPath();
-                        ctx.arc(x, y, r, 0, Math.PI * 2);
-                        ctx.fill();
-                    }
-
-                    // Dark cooling crust patches for unmistakable lava contrast
-                    if (!isIce) {
-                        ctx.fillStyle = "rgba(69, 10, 10, 0.42)";
-                        for (let i = 0; i < 16; i++) {
-                            const cx = (i * 67 + 20) % 256;
-                            const cy = 65 + ((i * 41) % 180);
-                            ctx.beginPath();
-                            ctx.ellipse(cx, cy, 22, 9, (i % 3) * 0.4, 0, Math.PI * 2);
-                            ctx.fill();
-                        }
-                    }
+                    ctx.fillRect(0, 0, 4, 256);
                 }
-                const tex = new THREE.CanvasTexture(c);
-                if (THREE.RepeatWrapping !== undefined) {
-                    tex.wrapS = THREE.RepeatWrapping;
-                    tex.wrapT = THREE.RepeatWrapping;
-                }
-                if (tex.repeat && typeof tex.repeat.set === "function") tex.repeat.set(3, 1);
-                return tex;
+                return new THREE.CanvasTexture(c);
             }
 
             resizeToContainer() {
@@ -5509,22 +5491,29 @@
                         const mat = new THREE.MeshStandardMaterial({
                             color,
                             emissive: color,
-                            emissiveIntensity: 0.24,
-                            roughness: 0.28,
-                            metalness: 0.18
+                            emissiveIntensity: 0.30,
+                            roughness: 0.25,
+                            metalness: 0.15
                         });
                         const mesh = new THREE.Mesh(geom, mat);
                         mesh.castShadow = true;
                         mesh.receiveShadow = true;
 
+                        const rimColor = plat.type === "golden" ? "#fef08a" : biome.accent;
+                        const rimGeo = new THREE.BoxGeometry(w3 + 0.08, 0.10, 2.52);
+                        const rimMat = new THREE.MeshBasicMaterial({ color: rimColor, fog: false });
+                        const rimMesh = new THREE.Mesh(rimGeo, rimMat);
+                        rimMesh.position.set(0, 0.25, 0);
+                        mesh.add(rimMesh);
+
                         const badgeTex = this.badgeCache.getTexture(plat.floor, plat.floor % 50 === 0);
                         const badgeMat = new THREE.MeshBasicMaterial({ map: badgeTex });
                         const badgeMesh = new THREE.Mesh(this.sharedBadgeGeo, badgeMat);
-                        badgeMesh.position.set(0, 0, 1.24);
+                        badgeMesh.position.set(0, 0, 1.27);
                         mesh.add(badgeMesh);
 
                         this.scene.add(mesh);
-                        entry = { mesh, geom, mat, badgeMat };
+                        entry = { mesh, geom, mat, badgeMat, rimGeo, rimMat };
                         this.platformMeshes.set(plat.floor, entry);
                     }
 
@@ -5546,6 +5535,8 @@
                         entry.geom.dispose();
                         entry.mat.dispose();
                         entry.badgeMat.dispose();
+                        if (entry.rimGeo) entry.rimGeo.dispose();
+                        if (entry.rimMat) entry.rimMat.dispose();
                         this.platformMeshes.delete(floor);
                     }
                 }
@@ -5698,7 +5689,20 @@
 
                 this.scene.background.lerp(new THREE.Color(biome.skyTop), 0.04);
                 this.scene.fog.color.lerp(new THREE.Color(biome.fog), 0.04);
-                this.scene.fog.density = eng.disruptions.fogTimer > 0 ? 0.065 : 0.013;
+                this.scene.fog.density = eng.disruptions.fogTimer > 0 ? 0.065 : 0.004;
+
+                if (this.lastSkyBiome !== biome.name && this.skyCanvas) {
+                    const sctx = this.skyCanvas.getContext("2d");
+                    if (sctx) {
+                        const sg = sctx.createLinearGradient(0, 0, 0, 256);
+                        sg.addColorStop(0, biome.skyTop);
+                        sg.addColorStop(1, biome.skyBot);
+                        sctx.fillStyle = sg;
+                        sctx.fillRect(0, 0, 4, 256);
+                        this.skyTex.needsUpdate = true;
+                    }
+                    this.lastSkyBiome = biome.name;
+                }
 
                 this.ensurePlayerHeroMesh();
                 this.syncPlatforms();
@@ -5855,29 +5859,40 @@
                     );
                 });
 
-                // Lava / Cryo Wave 3D (Hidden in Zen Mode)
+                // Lava / Cryo Wave 3D (Crisp 2D-style wavy silhouette + smooth fiery gradient, Hidden in Zen Mode)
                 if (eng.maxFloor >= 2 && eng.gameMode !== "zen") {
                     const isFrozen = eng.buffs.freeze > 0;
                     const nowSec = Date.now() * 0.001;
                     this.lavaMesh.visible = true;
                     this.lavaCrestMesh.visible = true;
-                    const ly = this.to3DY(eng.deathLineY) - 18 + (isFrozen ? 0 : Math.sin(nowSec * 4.5) * 0.18);
-                    this.lavaMesh.position.set(0, ly, 0);
+                    const ly = this.to3DY(eng.deathLineY) - 18;
+                    this.lavaMesh.position.set(0, ly, 2.8);
 
                     const activeTex = isFrozen ? this.lavaIceTex : this.lavaMagmaTex;
                     if (this.lavaMat.map !== activeTex) {
                         this.lavaMat.map = activeTex;
                         this.lavaMat.needsUpdate = true;
                     }
-                    if (!isFrozen && activeTex && activeTex.offset) {
-                        activeTex.offset.x = (nowSec * 0.18) % 1;
+
+                    // Animate top wave vertices of lavaMesh & crest to match 2D's smooth wavy silhouette
+                    if (this.lavaGeo.attributes && this.lavaGeo.attributes.position) {
+                        const pos = this.lavaGeo.attributes.position;
+                        const cPos = this.lavaCrestGeo.attributes ? this.lavaCrestGeo.attributes.position : null;
+                        for (let i = 0; i <= 48; i++) {
+                            const vx = pos.getX(i);
+                            const wave = isFrozen ? 0 : Math.sin(vx * 0.65 + nowSec * 4.5) * 0.22;
+                            pos.setY(i, 18 + wave);
+                            if (cPos) {
+                                cPos.setY(i, 0.12 + wave);
+                                cPos.setY(i + 49, -0.12 + wave);
+                            }
+                        }
+                        pos.needsUpdate = true;
+                        if (cPos) cPos.needsUpdate = true;
                     }
 
-                    // Glowing undulating molten surface crest
-                    this.lavaCrestMesh.position.set(0, ly + 18.02, 0.05);
-                    this.lavaCrestMesh.rotation.z = isFrozen ? 0 : Math.sin(nowSec * 3.2) * 0.012;
-                    this.lavaCrestMat.color.set(isFrozen ? "#a5f3fc" : "#fde047");
-                    this.lavaCrestMat.opacity = isFrozen ? 0.85 : (0.82 + Math.sin(nowSec * 7.5) * 0.16);
+                    this.lavaCrestMesh.position.set(0, ly + 18, 2.85);
+                    this.lavaCrestMat.color.set(isFrozen ? "#ecfeff" : "#fef08a");
 
                     // Rising glowing lava embers / ice crystals
                     for (let i = 0; i < this.lavaEmbers.length; i++) {
@@ -5886,17 +5901,17 @@
                         const cycle = isFrozen ? 0.2 : ((nowSec * emb.speed + emb.phase) % 1);
                         emb.mesh.position.set(
                             emb.x + Math.sin(nowSec * 2.5 + emb.phase) * 0.35,
-                            ly + 18.1 + cycle * 2.1,
-                            Math.cos(emb.phase * 2) * 1.4
+                            ly + 18.2 + cycle * 2.0,
+                            2.9
                         );
-                        const s = isFrozen ? 0.75 : Math.max(0.2, (1 - cycle) * 1.25);
+                        const s = isFrozen ? 0.75 : Math.max(0.2, (1 - cycle) * 1.15);
                         emb.mesh.scale.set(s, s, s);
                         emb.mat.color.set(isFrozen ? "#67e8f9" : (i % 2 === 0 ? "#fef08a" : "#fb923c"));
-                        emb.mat.opacity = isFrozen ? 0.75 : (1 - cycle) * 0.95;
+                        emb.mat.opacity = isFrozen ? 0.75 : (1 - cycle) * 0.92;
                     }
 
                     this.lavaLight.color.set(isFrozen ? "#22d3ee" : "#ff7b00");
-                    this.lavaLight.intensity = isFrozen ? 1.6 : (2.1 + Math.sin(nowSec * 8) * 0.35);
+                    this.lavaLight.intensity = isFrozen ? 1.5 : (2.0 + Math.sin(nowSec * 8) * 0.3);
                     this.lavaLight.position.set(px3 * 0.5, ly + 20.5, 3.5);
                 } else {
                     this.lavaMesh.visible = false;
@@ -5911,6 +5926,10 @@
                 this.camera.position.y += (camTargetY - this.camera.position.y) * 0.14;
                 this.camera.position.x = px3 * 0.22 + shakeOffset;
                 this.camera.lookAt(px3 * 0.15, this.camera.position.y - 1.2, 0);
+                if (this.skyBackdropMesh) {
+                    this.skyBackdropMesh.position.y = this.camera.position.y;
+                    this.skyBackdropMesh.position.x = this.camera.position.x;
+                }
 
                 this.leftPillar.position.y = this.camera.position.y;
                 this.rightPillar.position.y = this.camera.position.y;
