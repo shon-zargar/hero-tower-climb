@@ -336,8 +336,7 @@
             display: none !important;
         }
 
-        #shop-tabs,
-        #shop-tabs * {
+        #shop-tabs, #shop-tabs * {
             touch-action: pan-x !important;
             -webkit-overflow-scrolling: touch;
             scrollbar-width: none;
@@ -2895,6 +2894,8 @@
                 }
                 this.isLivePeer = false;
                 this._joinResolve = null;
+                this._seenIds = new Set();
+                this._rateBuckets = new Map();
             },
 
             closeRoom() {
@@ -3120,8 +3121,9 @@
             send(type, payload = {}) {
                 if (!this.roomCode && type !== "quick_seek") return;
                 this._seq = (this._seq || 0) + 1;
+                if (!this._bootNonce) this._bootNonce = Math.random().toString(36).slice(2, 6);
                 const packet = {
-                    msgId: `${this.peerId}_${this._seq}`,
+                    msgId: `${this.peerId}_${this._bootNonce}_${this._seq}`,
                     sender: this.peerId,
                     roomCode: this.roomCode,
                     type,
