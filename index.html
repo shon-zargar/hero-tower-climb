@@ -1396,13 +1396,13 @@
         };
 
         const BIOMES = [
-            { name: "הרי השקיעה", minFloor: 0, skyTop: "#1a0b2e", skyBot: "#f97316", fog: "#fb923c", plat: "#64748b", accent: "#f472b6" },
+            { name: "הרי השקיעה", minFloor: 0, skyTop: "#1e0b36", skyBot: "#ff6b35", fog: "#fb923c", plat: "#4f46e5", accent: "#f472b6" },
             { name: "ממלכת העננים", minFloor: 70, skyTop: "#0284c7", skyBot: "#bae6fd", fog: "#e0f2fe", plat: "#f8fafc", accent: "#38bdf8" },
-            { name: "יער הפיות הזוהר", minFloor: 150, skyTop: "#022c22", skyBot: "#10b981", fog: "#34d399", plat: "#065f46", accent: "#a7f3d0" },
-            { name: "הזוהר הצפוני", minFloor: 240, skyTop: "#090d16", skyBot: "#4c1d95", fog: "#8b5cf6", plat: "#312e81", accent: "#2dd4bf" },
-            { name: "קניון הלבה", minFloor: 340, skyTop: "#2a0800", skyBot: "#dc2626", fog: "#ef4444", plat: "#451a03", accent: "#facc15" },
-            { name: "עיר הסייברפאנק", minFloor: 450, skyTop: "#090014", skyBot: "#be185d", fog: "#ec4899", plat: "#1e1b4b", accent: "#06b6d4" },
-            { name: "החלל העמוק", minFloor: 580, skyTop: "#02040a", skyBot: "#0f172a", fog: "#1e293b", plat: "#334155", accent: "#818cf8" }
+            { name: "יער הפיות הזוהר", minFloor: 150, skyTop: "#022c22", skyBot: "#10b981", fog: "#34d399", plat: "#059669", accent: "#a7f3d0" },
+            { name: "הזוהר הצפוני", minFloor: 240, skyTop: "#090d16", skyBot: "#6d28d9", fog: "#a78bfa", plat: "#4338ca", accent: "#2dd4bf" },
+            { name: "קניון הלבה", minFloor: 340, skyTop: "#2a0800", skyBot: "#ef4444", fog: "#f97316", plat: "#9a3412", accent: "#facc15" },
+            { name: "עיר הסייברפאנק", minFloor: 450, skyTop: "#090014", skyBot: "#db2777", fog: "#f472b6", plat: "#312e81", accent: "#22d3ee" },
+            { name: "החלל העמוק", minFloor: 580, skyTop: "#02040a", skyBot: "#1e1b4b", fog: "#38bdf8", plat: "#475569", accent: "#818cf8" }
         ];
 
         const CATEGORIES = [
@@ -4566,13 +4566,15 @@
                 // Animated Wavy Lava / Cryo Frozen Wave (Hidden in Zen Mode)
                 if (eng.maxFloor >= 2 && eng.gameMode !== "zen") {
                     const isFrozen = eng.buffs.freeze > 0;
-                    const lavaGrad = ctx.createLinearGradient(0, eng.deathLineY - 10, 0, eng.deathLineY + 180);
+                    const lavaGrad = ctx.createLinearGradient(0, eng.deathLineY - 12, 0, eng.deathLineY + 180);
                     if (isFrozen) {
-                        lavaGrad.addColorStop(0, "rgba(34, 211, 238, 0.92)");
-                        lavaGrad.addColorStop(1, "rgba(14, 116, 144, 0.98)");
+                        lavaGrad.addColorStop(0, "rgba(103, 232, 249, 0.96)");
+                        lavaGrad.addColorStop(0.35, "rgba(34, 211, 238, 0.95)");
+                        lavaGrad.addColorStop(1, "rgba(14, 116, 144, 0.99)");
                     } else {
-                        lavaGrad.addColorStop(0, "rgba(251, 146, 60, 0.95)");
-                        lavaGrad.addColorStop(0.25, "rgba(239, 68, 68, 0.95)");
+                        lavaGrad.addColorStop(0, "rgba(253, 224, 71, 0.98)");
+                        lavaGrad.addColorStop(0.14, "rgba(249, 115, 22, 0.97)");
+                        lavaGrad.addColorStop(0.42, "rgba(220, 38, 38, 0.98)");
                         lavaGrad.addColorStop(1, "rgba(127, 29, 29, 0.99)");
                     }
                     ctx.fillStyle = lavaGrad;
@@ -4585,6 +4587,17 @@
                     ctx.lineTo(W, eng.deathLineY + 320);
                     ctx.closePath();
                     ctx.fill();
+
+                    // Bright molten crest highlight
+                    ctx.strokeStyle = isFrozen ? "#ecfeff" : "#fef08a";
+                    ctx.lineWidth = 4;
+                    ctx.beginPath();
+                    for (let lx = 0; lx <= W; lx += 38) {
+                        const wave = isFrozen ? 0 : Math.sin(lx * 0.025 + nowMs * 0.006) * 6;
+                        if (lx === 0) ctx.moveTo(lx, eng.deathLineY + wave);
+                        else ctx.lineTo(lx, eng.deathLineY + wave);
+                    }
+                    ctx.stroke();
                 }
 
                 ctx.restore();
@@ -5175,6 +5188,10 @@
                 this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
                 this.renderer.setSize(WORLD_CONFIG.logicalWidth, WORLD_CONFIG.logicalHeight);
                 if (THREE.sRGBEncoding) this.renderer.outputEncoding = THREE.sRGBEncoding;
+                if (THREE.ACESFilmicToneMapping !== undefined) {
+                    this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+                    this.renderer.toneMappingExposure = 1.15;
+                }
                 this.renderer.shadowMap.enabled = true;
                 this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
                 this.container.appendChild(this.renderer.domElement);
@@ -5186,18 +5203,18 @@
                 }
                 window.addEventListener("resize", () => this.resizeToContainer());
 
-                this.hemiLight = new THREE.HemisphereLight("#ffffff", "#1e1b4b", 0.98);
+                this.hemiLight = new THREE.HemisphereLight("#f8fafc", "#312e81", 1.12);
                 this.scene.add(this.hemiLight);
 
-                this.dirLight = new THREE.DirectionalLight("#fff7ed", 1.25);
+                this.dirLight = new THREE.DirectionalLight("#fffbeb", 1.38);
                 this.dirLight.position.set(12, 22, 18);
                 this.dirLight.castShadow = true;
                 this.dirLight.shadow.mapSize.width = 1024;
                 this.dirLight.shadow.mapSize.height = 1024;
                 this.scene.add(this.dirLight);
 
-                // Rim & Fill Studio Accent Lights for crisp 3D hero silhouettes
-                this.rimLight = new THREE.DirectionalLight("#f472b6", 0.55);
+                // Rim & Fill Studio Accent Lights for crisp 3D hero silhouettes without washing out reds
+                this.rimLight = new THREE.DirectionalLight("#38bdf8", 0.65);
                 this.rimLight.position.set(-14, 10, -12);
                 this.scene.add(this.rimLight);
 
@@ -5291,20 +5308,101 @@
                 this.oppMesh = null;
                 this.oppHeroId = null;
 
-                // Animated 3D Lava & Under-glow Light (Solid opaque & 36 units deep so no platforms show beneath!)
-                this.lavaMat = new THREE.MeshStandardMaterial({
-                    color: "#ef4444",
-                    emissive: "#dc2626",
-                    emissiveIntensity: 0.95,
-                    transparent: false,
-                    opacity: 1.0,
-                    roughness: 0.35
+                // Animated 3D Molten Lava & Cryo Wave (Procedural Magma Texture + Bright Crest + Rising Embers, fog:false so purple fog never turns it pink!)
+                this.lavaMagmaTex = this.createLavaTexture(false);
+                this.lavaIceTex = this.createLavaTexture(true);
+                this.lavaMat = new THREE.MeshBasicMaterial({
+                    map: this.lavaMagmaTex,
+                    color: "#ffffff",
+                    fog: false
                 });
                 this.lavaMesh = new THREE.Mesh(new THREE.BoxGeometry(halfArenaW * 6, 36, 9), this.lavaMat);
-                this.lavaLight = new THREE.PointLight("#f97316", 1.4, 22);
-                this.scene.add(this.lavaMesh, this.lavaLight);
+
+                this.lavaCrestMat = new THREE.MeshBasicMaterial({
+                    color: "#fde047",
+                    transparent: true,
+                    opacity: 0.92,
+                    fog: false
+                });
+                this.lavaCrestMesh = new THREE.Mesh(new THREE.BoxGeometry(halfArenaW * 6, 0.42, 9.2), this.lavaCrestMat);
+
+                this.lavaEmbers = [];
+                const emberGeo = new THREE.SphereGeometry(0.18, 8, 8);
+                for (let i = 0; i < 14; i++) {
+                    const eMat = new THREE.MeshBasicMaterial({ color: i % 2 === 0 ? "#fef08a" : "#fb923c", transparent: true, opacity: 0.9, fog: false });
+                    const eMesh = new THREE.Mesh(emberGeo, eMat);
+                    eMesh.visible = false;
+                    this.scene.add(eMesh);
+                    this.lavaEmbers.push({ mesh: eMesh, mat: eMat, x: (i - 6.5) * 1.6, phase: i * 0.73, speed: 1.4 + (i % 4) * 0.35 });
+                }
+
+                this.lavaLight = new THREE.PointLight("#ff7b00", 2.2, 26);
+                this.scene.add(this.lavaMesh, this.lavaCrestMesh, this.lavaLight);
 
                 this.applyQuality(SaveManager.state.settings.quality3D);
+            }
+
+            createLavaTexture(isIce) {
+                const c = document.createElement("canvas");
+                c.width = 256;
+                c.height = 256;
+                const ctx = c.getContext("2d");
+                if (ctx) {
+                    const grad = ctx.createLinearGradient(0, 0, 0, 256);
+                    if (isIce) {
+                        grad.addColorStop(0, "#ecfeff");
+                        grad.addColorStop(0.25, "#22d3ee");
+                        grad.addColorStop(0.7, "#0284c7");
+                        grad.addColorStop(1, "#0c4a6e");
+                    } else {
+                        grad.addColorStop(0, "#fef08a");
+                        grad.addColorStop(0.18, "#f97316");
+                        grad.addColorStop(0.55, "#dc2626");
+                        grad.addColorStop(1, "#7f1d1d");
+                    }
+                    ctx.fillStyle = grad;
+                    ctx.fillRect(0, 0, 256, 256);
+
+                    // Swirling molten veins & bright magma hotspots
+                    for (let i = 0; i < 42; i++) {
+                        const x = (i * 53) % 256;
+                        const y = (i * 37) % 256;
+                        const r = 14 + (i % 5) * 8;
+                        const rg = ctx.createRadialGradient(x, y, 2, x, y, r);
+                        if (isIce) {
+                            rg.addColorStop(0, "rgba(236, 254, 255, 0.9)");
+                            rg.addColorStop(0.5, "rgba(34, 211, 238, 0.5)");
+                            rg.addColorStop(1, "rgba(2, 132, 199, 0)");
+                        } else {
+                            rg.addColorStop(0, i % 3 === 0 ? "rgba(254, 240, 138, 0.95)" : "rgba(251, 146, 60, 0.85)");
+                            rg.addColorStop(0.55, "rgba(239, 68, 68, 0.45)");
+                            rg.addColorStop(1, "rgba(127, 29, 29, 0)");
+                        }
+                        ctx.fillStyle = rg;
+                        ctx.beginPath();
+                        ctx.arc(x, y, r, 0, Math.PI * 2);
+                        ctx.fill();
+                    }
+
+                    // Dark cooling crust patches for unmistakable lava contrast
+                    if (!isIce) {
+                        ctx.fillStyle = "rgba(69, 10, 10, 0.42)";
+                        for (let i = 0; i < 16; i++) {
+                            const cx = (i * 67 + 20) % 256;
+                            const cy = 65 + ((i * 41) % 180);
+                            ctx.beginPath();
+                            ctx.ellipse(cx, cy, 22, 9, (i % 3) * 0.4, 0, Math.PI * 2);
+                            ctx.fill();
+                        }
+                    }
+                }
+                const tex = new THREE.CanvasTexture(c);
+                if (THREE.RepeatWrapping !== undefined) {
+                    tex.wrapS = THREE.RepeatWrapping;
+                    tex.wrapT = THREE.RepeatWrapping;
+                }
+                if (tex.repeat && typeof tex.repeat.set === "function") tex.repeat.set(3, 1);
+                return tex;
             }
 
             resizeToContainer() {
@@ -5401,14 +5499,20 @@
                     if (!entry) {
                         const w3 = plat.width * this.SCALE;
                         const geom = new THREE.BoxGeometry(w3, 0.54, 2.45);
-                        const color = plat.type === "golden" ? "#eab308"
-                            : plat.type === "bouncing" ? "#22c55e"
-                            : plat.type === "moving" ? "#06b6d4"
-                            : plat.type === "conveyor" ? "#8b5cf6"
-                            : plat.type === "breakable" ? "#94a3b8"
+                        const color = plat.type === "golden" ? "#facc15"
+                            : plat.type === "bouncing" ? "#4ade80"
+                            : plat.type === "moving" ? "#22d3ee"
+                            : plat.type === "conveyor" ? "#a855f7"
+                            : plat.type === "breakable" ? "#cbd5e1"
                             : biome.plat;
 
-                        const mat = new THREE.MeshStandardMaterial({ color, roughness: 0.42, metalness: 0.24 });
+                        const mat = new THREE.MeshStandardMaterial({
+                            color,
+                            emissive: color,
+                            emissiveIntensity: 0.24,
+                            roughness: 0.28,
+                            metalness: 0.18
+                        });
                         const mesh = new THREE.Mesh(geom, mat);
                         mesh.castShadow = true;
                         mesh.receiveShadow = true;
@@ -5754,15 +5858,52 @@
                 // Lava / Cryo Wave 3D (Hidden in Zen Mode)
                 if (eng.maxFloor >= 2 && eng.gameMode !== "zen") {
                     const isFrozen = eng.buffs.freeze > 0;
+                    const nowSec = Date.now() * 0.001;
                     this.lavaMesh.visible = true;
-                    const ly = this.to3DY(eng.deathLineY) - 18 + (isFrozen ? 0 : Math.sin(Date.now() * 0.005) * 0.14);
+                    this.lavaCrestMesh.visible = true;
+                    const ly = this.to3DY(eng.deathLineY) - 18 + (isFrozen ? 0 : Math.sin(nowSec * 4.5) * 0.18);
                     this.lavaMesh.position.set(0, ly, 0);
-                    this.lavaMat.color.set(isFrozen ? "#22d3ee" : "#ef4444");
-                    this.lavaMat.emissive.set(isFrozen ? "#0891b2" : "#dc2626");
-                    this.lavaLight.color.set(isFrozen ? "#22d3ee" : "#f97316");
-                    this.lavaLight.position.set(px3 * 0.5, ly + 5.5, 3);
+
+                    const activeTex = isFrozen ? this.lavaIceTex : this.lavaMagmaTex;
+                    if (this.lavaMat.map !== activeTex) {
+                        this.lavaMat.map = activeTex;
+                        this.lavaMat.needsUpdate = true;
+                    }
+                    if (!isFrozen && activeTex && activeTex.offset) {
+                        activeTex.offset.x = (nowSec * 0.18) % 1;
+                    }
+
+                    // Glowing undulating molten surface crest
+                    this.lavaCrestMesh.position.set(0, ly + 18.02, 0.05);
+                    this.lavaCrestMesh.rotation.z = isFrozen ? 0 : Math.sin(nowSec * 3.2) * 0.012;
+                    this.lavaCrestMat.color.set(isFrozen ? "#a5f3fc" : "#fde047");
+                    this.lavaCrestMat.opacity = isFrozen ? 0.85 : (0.82 + Math.sin(nowSec * 7.5) * 0.16);
+
+                    // Rising glowing lava embers / ice crystals
+                    for (let i = 0; i < this.lavaEmbers.length; i++) {
+                        const emb = this.lavaEmbers[i];
+                        emb.mesh.visible = true;
+                        const cycle = isFrozen ? 0.2 : ((nowSec * emb.speed + emb.phase) % 1);
+                        emb.mesh.position.set(
+                            emb.x + Math.sin(nowSec * 2.5 + emb.phase) * 0.35,
+                            ly + 18.1 + cycle * 2.1,
+                            Math.cos(emb.phase * 2) * 1.4
+                        );
+                        const s = isFrozen ? 0.75 : Math.max(0.2, (1 - cycle) * 1.25);
+                        emb.mesh.scale.set(s, s, s);
+                        emb.mat.color.set(isFrozen ? "#67e8f9" : (i % 2 === 0 ? "#fef08a" : "#fb923c"));
+                        emb.mat.opacity = isFrozen ? 0.75 : (1 - cycle) * 0.95;
+                    }
+
+                    this.lavaLight.color.set(isFrozen ? "#22d3ee" : "#ff7b00");
+                    this.lavaLight.intensity = isFrozen ? 1.6 : (2.1 + Math.sin(nowSec * 8) * 0.35);
+                    this.lavaLight.position.set(px3 * 0.5, ly + 20.5, 3.5);
                 } else {
                     this.lavaMesh.visible = false;
+                    this.lavaCrestMesh.visible = false;
+                    for (let i = 0; i < this.lavaEmbers.length; i++) {
+                        this.lavaEmbers[i].mesh.visible = false;
+                    }
                 }
 
                 const shakeOffset = eng.screenShake > 0 ? (Math.random() - 0.5) * 0.35 : 0;
