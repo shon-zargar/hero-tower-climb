@@ -2358,7 +2358,17 @@
                         iceServers: [
                             { urls: "stun:stun.l.google.com:19302" },
                             { urls: "stun:stun1.l.google.com:19302" },
-                            { urls: "stun:stun.cloudflare.com:3478" }
+                            { urls: "stun:stun.cloudflare.com:3478" },
+                            {
+                                urls: "turn:openrelay.metered.ca:80",
+                                username: "openrelayproject",
+                                credential: "openrelayproject"
+                            },
+                            {
+                                urls: "turn:openrelay.metered.ca:443",
+                                username: "openrelayproject",
+                                credential: "openrelayproject"
+                            }
                         ]
                     }
                 };
@@ -2389,7 +2399,9 @@
                         DebugLogger.log("PVP", `Incoming guest connection in room ${code}`);
                         if (!this.conns.includes(conn)) this.conns.push(conn);
                         this.conn = conn;
-                        this.bindDataConn(conn);
+                        this.bindDataConn(conn, () => {
+                            DebugLogger.log("PVP", `Host DataConn open with guest in ${code}`);
+                        });
                     });
                     this.peer.on("disconnected", () => {
                         DebugLogger.log("PVP", `Host signaling disconnected for room ${code}, reconnecting...`);
@@ -2453,10 +2465,11 @@
                     this.send("join_request", guestInfo);
                 }
 
-                // 2. PeerJS WebRTC (connects across phones/PCs over the internet with STUN ICE + Auto-Retry!)
+                // 2. PeerJS WebRTC (connects across phones/PCs over the internet with STUN/TURN ICE + Auto-Retry!)
                 if (typeof Peer !== "undefined") {
                     try {
                         this.peer = new Peer(undefined, this.getIceConfig());
+                        let joinBeaconTimer = null;
                         const attemptConnect = () => {
                             if (resolved || !this.roomCode || !this.peer || this.peer.destroyed) return;
                             const conn = this.peer.connect(`htc-room-v5-${code}`, { reliable: true });
@@ -2464,6 +2477,14 @@
                             this.bindDataConn(conn, () => {
                                 DebugLogger.log("PVP", `Guest WebRTC DataConn open to ${code}`);
                                 this.send("join_request", guestInfo);
+                                if (joinBeaconTimer) clearInterval(joinBeaconTimer);
+                                joinBeaconTimer = setInterval(() => {
+                                    if (this.isLivePeer || resolved || this.roomCode !== code) {
+                                        clearInterval(joinBeaconTimer);
+                                        return;
+                                    }
+                                    this.send("join_request", guestInfo);
+                                }, 1200);
                             });
                         };
                         this.peer.on("open", () => {
@@ -5244,15 +5265,16 @@
                 this.oppMesh = null;
                 this.oppHeroId = null;
 
-                // Animated 3D Lava & Under-glow Light
+                // Animated 3D Lava & Under-glow Light (Solid opaque & 36 units deep so no platforms show beneath!)
                 this.lavaMat = new THREE.MeshStandardMaterial({
                     color: "#ef4444",
                     emissive: "#dc2626",
-                    emissiveIntensity: 0.9,
-                    transparent: true,
-                    opacity: 0.92
+                    emissiveIntensity: 0.95,
+                    transparent: false,
+                    opacity: 1.0,
+                    roughness: 0.35
                 });
-                this.lavaMesh = new THREE.Mesh(new THREE.BoxGeometry(halfArenaW * 6, 8, 7), this.lavaMat);
+                this.lavaMesh = new THREE.Mesh(new THREE.BoxGeometry(halfArenaW * 6, 36, 9), this.lavaMat);
                 this.lavaLight = new THREE.PointLight("#f97316", 1.4, 22);
                 this.scene.add(this.lavaMesh, this.lavaLight);
 
@@ -5707,7 +5729,7 @@
                 if (eng.maxFloor >= 2 && eng.gameMode !== "zen") {
                     const isFrozen = eng.buffs.freeze > 0;
                     this.lavaMesh.visible = true;
-                    const ly = this.to3DY(eng.deathLineY) - 4 + (isFrozen ? 0 : Math.sin(Date.now() * 0.005) * 0.14);
+                    const ly = this.to3DY(eng.deathLineY) - 18 + (isFrozen ? 0 : Math.sin(Date.now() * 0.005) * 0.14);
                     this.lavaMesh.position.set(0, ly, 0);
                     this.lavaMat.color.set(isFrozen ? "#22d3ee" : "#ef4444");
                     this.lavaMat.emissive.set(isFrozen ? "#0891b2" : "#dc2626");
@@ -6254,6 +6276,8 @@
 
             startRun(options = {}) {
                 SoundEngine.init();
+                if (this._rematchBeaconTimer) { clearInterval(this._rematchBeaconTimer); this._rematchBeaconTimer = null; }
+                this._pendingRemoteRematch = null;
                 this.pvpPostMatch = { active: false, localReady: false, remoteReady: false, isHuman: false, oppName: "", oppHeroId: "bubble_djinn" };
                 document.getElementById("pvp-gameover-actions")?.classList.add("hidden");
                 document.getElementById("start-btn")?.classList.remove("hidden");
@@ -6372,13 +6396,15 @@
                 const startBtn = document.getElementById("start-btn");
                 const pvpActions = document.getElementById("pvp-gameover-actions");
                 if (game.isPvP) {
+                    const pending = this._pendingRemoteRematch;
+                    this._pendingRemoteRematch = null;
                     this.pvpPostMatch = {
                         active: true,
                         localReady: false,
-                        remoteReady: false,
+                        remoteReady: !!(pending && pending.ready),
                         isHuman: !!game.opponent.isHuman,
-                        oppName: game.opponent.name || "יריב",
-                        oppHeroId: game.opponent.heroId || "bubble_djinn"
+                        oppName: (pending && pending.name) || game.opponent.name || "יריב",
+                        oppHeroId: (pending && pending.heroId) || game.opponent.heroId || "bubble_djinn"
                     };
                     if (startBtn) startBtn.classList.add("hidden");
                     if (pvpActions) pvpActions.classList.remove("hidden");
@@ -6389,7 +6415,9 @@
                     }
                     const statusEl = document.getElementById("pvp-rematch-status");
                     if (statusEl) {
-                        statusEl.textContent = `בחר: קרב חוזר מול ${this.pvpPostMatch.oppName} או חזרה למסך הראשי`;
+                        statusEl.textContent = this.pvpPostMatch.remoteReady
+                            ? `🔥 ${this.pvpPostMatch.oppName} רוצה קרב חוזר! לחץ על ⚔️ קרב חוזר לאישור`
+                            : `בחר: קרב חוזר מול ${this.pvpPostMatch.oppName} או חזרה למסך הראשי`;
                     }
                 } else {
                     this.pvpPostMatch = { active: false, localReady: false, remoteReady: false, isHuman: false, oppName: "", oppHeroId: "bubble_djinn" };
@@ -6407,6 +6435,8 @@
             },
 
             exitPvPToMainMenu(reasonMsg = null, notifyPeer = true) {
+                if (this._rematchBeaconTimer) { clearInterval(this._rematchBeaconTimer); this._rematchBeaconTimer = null; }
+                this._pendingRemoteRematch = null;
                 if (notifyPeer && LivePvPBus.isLivePeer) {
                     LivePvPBus.send("rematch_exit", { name: SaveManager.state.user.name });
                 }
@@ -7295,18 +7325,23 @@
                         } else {
                             this.updateHUD();
                         }
-                    } else if (msg.type === "rematch_ready" && this.pvpPostMatch && this.pvpPostMatch.active && this.pvpPostMatch.isHuman) {
-                        this.pvpPostMatch.remoteReady = true;
-                        if (msg.heroId) this.pvpPostMatch.oppHeroId = msg.heroId;
-                        if (!this.pvpPostMatch.localReady) {
-                            const statusEl = document.getElementById("pvp-rematch-status");
-                            if (statusEl) {
-                                statusEl.textContent = `🔥 ${msg.name || this.pvpPostMatch.oppName} רוצה קרב חוזר! לחץ על ⚔️ קרב חוזר לאישור`;
+                    } else if (msg.type === "rematch_ready" && game.isPvP) {
+                        if (this.pvpPostMatch && this.pvpPostMatch.active && this.pvpPostMatch.isHuman) {
+                            this.pvpPostMatch.remoteReady = true;
+                            if (msg.heroId) this.pvpPostMatch.oppHeroId = msg.heroId;
+                            if (!this.pvpPostMatch.localReady) {
+                                const statusEl = document.getElementById("pvp-rematch-status");
+                                if (statusEl) {
+                                    statusEl.textContent = `🔥 ${msg.name || this.pvpPostMatch.oppName} רוצה קרב חוזר! לחץ על ⚔️ קרב חוזר לאישור`;
+                                }
+                                this.showPopup("⚔️ היריב מוכן לקרב חוזר!", "#c084fc");
                             }
-                            this.showPopup("⚔️ היריב מוכן לקרב חוזר!", "#c084fc");
+                            this.tryLaunchHumanRematch();
+                        } else {
+                            // Opponent clicked Rematch slightly before our GameOver UI finished (e.g. interstitial/death sync)
+                            this._pendingRemoteRematch = { ready: true, heroId: msg.heroId, name: msg.name };
                         }
-                        this.tryLaunchHumanRematch();
-                    } else if (msg.type === "rematch_start" && this.pvpPostMatch && this.pvpPostMatch.active && this.pvpPostMatch.isHuman) {
+                    } else if (msg.type === "rematch_start" && game.isPvP) {
                         SaveManager.state.coins = Math.max(0, SaveManager.state.coins - 50);
                         SaveManager.save();
                         this.syncAllCurrencyDisplays(true);
@@ -7314,8 +7349,8 @@
                         this.startRun({
                             isPvP: true,
                             seed: msg.seed,
-                            oppName: msg.hostName || this.pvpPostMatch.oppName,
-                            oppHeroId: msg.hostHero || this.pvpPostMatch.oppHeroId,
+                            oppName: msg.hostName || this.pvpPostMatch?.oppName || game.opponent.name,
+                            oppHeroId: msg.hostHero || this.pvpPostMatch?.oppHeroId || game.opponent.heroId,
                             isHumanPeer: true
                         });
                     } else if (msg.type === "rematch_exit" && (this.pvpPostMatch?.active || game.isPvP)) {
@@ -7449,6 +7484,18 @@
                         heroId: game.getHero().id,
                         name: SaveManager.state.user.name
                     });
+                    if (this._rematchBeaconTimer) clearInterval(this._rematchBeaconTimer);
+                    this._rematchBeaconTimer = setInterval(() => {
+                        if (!this.pvpPostMatch?.active || !this.pvpPostMatch?.localReady) {
+                            clearInterval(this._rematchBeaconTimer);
+                            this._rematchBeaconTimer = null;
+                            return;
+                        }
+                        LivePvPBus.send("rematch_ready", {
+                            heroId: game.getHero().id,
+                            name: SaveManager.state.user.name
+                        });
+                    }, 1500);
                     this.tryLaunchHumanRematch();
                 };
 
