@@ -365,6 +365,7 @@
                 </div>
                 <span id="pvp-milestone-text" class="text-slate-300 font-mono">עוד 50 קומות</span>
             </div>
+            <div id="pvp-wins-strip" class="hidden w-full bg-slate-950/88 border border-amber-400/50 rounded-lg px-2.5 py-0.5 flex items-center justify-center gap-2 flex-wrap text-[10px] font-bold text-amber-200"></div>
         </div>
 
         <!-- Active Disruption Warning -->
@@ -521,6 +522,7 @@
                 <!-- Game Over Stats & High-Converting Monetization Actions -->
                 <div id="final-stats" class="hidden mb-2.5 bg-slate-900/95 p-2.5 rounded-xl border border-pink-500/50 text-xs">
                     <div id="pvp-result-banner" class="hidden mb-2 py-1 px-2 rounded-lg font-extrabold text-xs"></div>
+                    <div id="pvp-gameover-scores" class="hidden mb-2 p-2 rounded-lg bg-slate-950/90 border border-amber-400/40 text-right space-y-1"></div>
                     <div class="grid grid-cols-3 gap-1.5 text-center mb-2">
                         <div class="bg-slate-800/80 p-1.5 rounded-lg">
                             <span class="text-[9px] text-slate-400 block">קומה</span>
@@ -2626,6 +2628,8 @@
                 this.seed = Date.now();
 
                 this.platforms = [];
+                this.windZones = [];
+                this.laserGates = [];
                 this.coins = [];
                 this.powerups = [];
                 this.particles = [];
@@ -2744,6 +2748,8 @@
                 this.ghostIdx = 0;
                 this.ghostState = { active: false, x: 0, y: 0, floor: 1, bestFloor: 1, heroId: "bubble_djinn" };
                 this.platforms = [];
+                this.windZones = [];
+                this.laserGates = [];
                 this.coins = [];
                 this.powerups = [];
                 this.particles = [];
@@ -2877,18 +2883,26 @@
                     let type = "normal";
                     let vx = 0;
                     let conveyorSpeed = 0;
+                    let spikePhase = 0;
                     if (isMilestone) {
                         type = "golden";
                     } else if (f > 10) {
                         const r = this.seededRandom();
-                        if (r < 0.13) {
+                        if (r < 0.12) {
                             type = "moving";
                             vx = (this.seededRandom() < 0.5 ? -1 : 1) * (82 + Math.min(130, f * 0.34));
-                        } else if (r < 0.21) {
+                        } else if (r < 0.19) {
                             type = "bouncing";
-                        } else if (r < 0.27 && f > 22) {
+                        } else if (r < 0.27 && f > 12) {
+                            type = "ice";
+                        } else if (r < 0.34 && f > 18) {
+                            type = "sticky";
+                        } else if (r < 0.41 && f > 22) {
                             type = "breakable";
-                        } else if (r < 0.33 && f > 55) {
+                        } else if (r < 0.48 && f > 24) {
+                            type = "spikes";
+                            spikePhase = this.seededRandom() * 2.8;
+                        } else if (r < 0.54 && f > 55) {
                             type = "conveyor";
                             conveyorSpeed = (this.seededRandom() < 0.5 ? -1 : 1) * 115;
                         }
@@ -2904,10 +2918,29 @@
                         isFullWidth: isMilestone,
                         vx,
                         conveyorSpeed,
+                        spikePhase,
                         cracking: false,
                         crackTimer: 0,
                         broken: false
                     });
+
+                    // Spawn Light Traps: Wind Gust Bands & Pulse Laser Gates
+                    if (!isMilestone && f > 14 && f % 22 === 0) {
+                        this.windZones.push({
+                            floor: f,
+                            yTop: currentY - 190,
+                            yBot: currentY + 36,
+                            dir: this.seededRandom() < 0.5 ? -1 : 1,
+                            force: 175
+                        });
+                    }
+                    if (!isMilestone && f > 20 && f % 19 === 0) {
+                        this.laserGates.push({
+                            floor: f,
+                            y: currentY - 54,
+                            phase: this.seededRandom() * 3.2
+                        });
+                    }
 
                     // Spawn Coins
                     if (this.seededRandom() < 0.54 || isMilestone) {
@@ -2968,6 +3001,7 @@
                 const hero = this.getHero();
                 const p = this.player;
                 const maxJumps = hero.perk === "triple_jump" ? 3 : (hero.perk === "double_jump" ? 2 : 1);
+                if (!this.isPvP && SaveManager.state.a11y?.autoJump && maxJumps <= 1) return;
                 const canGroundJump = p.isGrounded || p.coyoteTimer > 0;
 
                 if (canGroundJump || p.jumpsUsed < maxJumps) {
@@ -2976,7 +3010,8 @@
                     const momentumFactor = p.momentum > 0.65 ? p.momentum : 0;
                     const momentumBoost = WORLD_CONFIG.superJumpBonus * momentumFactor;
 
-                    p.vy = (WORLD_CONFIG.jumpForce * hero.stats.jump * starBoost) + momentumBoost;
+                    const stickyMult = (p.isGrounded && p.groundedPlat?.type === "sticky") ? 0.85 : 1.0;
+                    p.vy = ((WORLD_CONFIG.jumpForce * hero.stats.jump * starBoost) + momentumBoost) * stickyMult;
                     p.isGrounded = false;
                     p.groundedPlat = null;
                     p.coyoteTimer = 0;
@@ -3216,16 +3251,33 @@
                     moveDir = 1;
                 }
 
+                if (p.trapCooldown > 0) p.trapCooldown = Math.max(0, p.trapCooldown - dt);
+
+                // Platform Surface Modifiers (Ice Slide & Sticky Pad)
+                const surfType = (p.isGrounded && p.groundedPlat) ? p.groundedPlat.type : null;
+                const effMaxSpd = surfType === "ice" ? maxSpd * 1.24 : (surfType === "sticky" ? maxSpd * 0.56 : maxSpd);
+                const effAccel = surfType === "ice" ? accel * 0.52 : (surfType === "sticky" ? accel * 0.65 : accel);
+
                 if (moveDir !== 0) {
-                    const targetMax = maxSpd * Math.abs(moveDir);
-                    p.vx += Math.sign(moveDir) * accel * Math.abs(moveDir) * dt;
+                    const targetMax = effMaxSpd * Math.abs(moveDir);
+                    p.vx += Math.sign(moveDir) * effAccel * Math.abs(moveDir) * dt;
                     if (p.vx > targetMax && moveDir > 0) p.vx = targetMax;
                     if (p.vx < -targetMax && moveDir < 0) p.vx = -targetMax;
                     p.facing = Math.sign(moveDir);
                 } else {
-                    const damp = p.isGrounded ? WORLD_CONFIG.friction : WORLD_CONFIG.airFriction;
+                    const damp = surfType === "ice" ? 0.976 : (surfType === "sticky" ? 0.68 : (p.isGrounded ? WORLD_CONFIG.friction : WORLD_CONFIG.airFriction));
                     p.vx *= Math.pow(damp, dt * 60);
                     if (Math.abs(p.vx) < 4) p.vx = 0;
+                }
+
+                // Wind Gust Zones (Gentle horizontal push in mid-air)
+                if (!p.isGrounded && this.buffs.jetpack <= 0 && this.windZones) {
+                    for (const wz of this.windZones) {
+                        if (p.y + p.height > wz.yTop && p.y < wz.yBot) {
+                            p.vx += wz.dir * wz.force * dt;
+                            break;
+                        }
+                    }
                 }
 
                 // Momentum Charge Meter (Fixes & Activates `momentum_hold` Perk!)
@@ -3423,6 +3475,10 @@
                                     p.isGrounded = false;
                                     p.groundedPlat = null;
                                     p.isSuperJumping = plat.type === "bouncing";
+                                    if (hero.perk === "auto_bounce" || (!this.isPvP && SaveManager.state.a11y?.autoJump)) {
+                                        p.jumpsUsed = 1;
+                                        p.coyoteTimer = 0;
+                                    }
                                     SoundEngine.doubleJump();
                                     this.spawnParticles(p.x + 20, plat.y, "#4ade80", 14);
                                 } else {
@@ -3534,6 +3590,59 @@
                     if (this.deathLineY > maxLagY) this.deathLineY = maxLagY;
                 }
 
+                // Timed Spikes & Pulse Laser Trap Checks (Fair non-lethal knockback, blocked by Shield/Star/Jetpack)
+                if (this.buffs.jetpack <= 0 && this.buffs.star <= 0 && !(p.trapCooldown > 0)) {
+                    if (p.isGrounded && p.groundedPlat && p.groundedPlat.type === "spikes") {
+                        const spCycle = ((this.runTimer || 0) + (p.groundedPlat.spikePhase || 0)) % 2.8;
+                        if (spCycle >= 2.1) {
+                            if (this.buffs.shield) {
+                                this.buffs.shield = false;
+                                p.trapCooldown = 1.0;
+                                SoundEngine.powerup();
+                                this.spawnParticles(p.x + p.width / 2, p.y + p.height, "#38bdf8", 16);
+                                UIController.showPopup("🛡️ המגן חסם את הקוצים!", "#38bdf8");
+                                UIController.updatePowerupsHUD();
+                            } else {
+                                p.trapCooldown = 0.75;
+                                p.vy = -520;
+                                p.vx = (p.x < WORLD_CONFIG.logicalWidth / 2 ? 1 : -1) * 250;
+                                p.isGrounded = false;
+                                p.groundedPlat = null;
+                                this.screenShake = 0.22;
+                                SoundEngine.disruption();
+                                this.spawnParticles(p.x + p.width / 2, p.y + p.height, "#ef4444", 16);
+                                UIController.showPopup("⚠️ קוצים!", "#f87171");
+                            }
+                        }
+                    }
+                    if (!(p.trapCooldown > 0) && this.laserGates) {
+                        for (const lg of this.laserGates) {
+                            if (p.y < lg.y + 8 && p.y + p.height > lg.y - 8) {
+                                const lCycle = ((this.runTimer || 0) + (lg.phase || 0)) % 3.2;
+                                if (lCycle >= 2.3) {
+                                    if (this.buffs.shield) {
+                                        this.buffs.shield = false;
+                                        p.trapCooldown = 1.0;
+                                        SoundEngine.powerup();
+                                        this.spawnParticles(p.x + p.width / 2, lg.y, "#38bdf8", 16);
+                                        UIController.showPopup("🛡️ המגן חסם את קרן הלייזר!", "#38bdf8");
+                                        UIController.updatePowerupsHUD();
+                                    } else {
+                                        p.trapCooldown = 0.85;
+                                        p.vy = Math.max(p.vy, 210);
+                                        p.vx = (p.x < WORLD_CONFIG.logicalWidth / 2 ? 1 : -1) * 310;
+                                        this.screenShake = 0.24;
+                                        SoundEngine.disruption();
+                                        this.spawnParticles(p.x + p.width / 2, lg.y, "#f43f5e", 18);
+                                        UIController.showPopup("⚡ נפגעת משער לייזר!", "#fb7185");
+                                    }
+                                    break;
+                                }
+                            }
+                        }
+                    }
+                }
+
                 // Hazard / Fall Check (Saved by Zen Mode, A11y No-Fall, Jetpack, Bubble Shield, or Auto-Save Hero Perk!)
                 if (this.buffs.jetpack <= 0 && (p.y > this.cameraY + WORLD_CONFIG.logicalHeight + 52 || (this.gameMode !== "zen" && p.y + p.height >= this.deathLineY))) {
                     if (this.gameMode === "zen" || (!this.isPvP && SaveManager.state.a11y?.noFallAssist)) {
@@ -3546,11 +3655,24 @@
                         A11yManager.caption("קפיצת הצלה בטוחה!");
                     } else if (this.buffs.shield) {
                         this.buffs.shield = false;
-                        p.vy = -860;
-                        p.y = Math.min(p.y, this.cameraY + WORLD_CONFIG.logicalHeight * 0.65);
-                        this.deathLineY = this.cameraY + WORLD_CONFIG.logicalHeight + 95;
+                        const safeTargetY = this.cameraY + WORLD_CONFIG.logicalHeight * 0.50;
+                        let bestPlat = null;
+                        let bestDist = Infinity;
+                        for (const plat of this.platforms) {
+                            if (plat.broken) continue;
+                            const d = Math.abs(plat.y - safeTargetY);
+                            if (d < bestDist) { bestDist = d; bestPlat = plat; }
+                        }
+                        if (bestPlat && !bestPlat.isFullWidth) {
+                            p.x = Math.max(12, Math.min(WORLD_CONFIG.logicalWidth - p.width - 12, bestPlat.x + bestPlat.width / 2 - p.width / 2));
+                        }
+                        p.vy = -960;
+                        p.y = Math.min(p.y, this.cameraY + WORLD_CONFIG.logicalHeight * 0.62);
+                        p.isSuperJumping = true;
+                        this.deathLineY = this.cameraY + WORLD_CONFIG.logicalHeight + 165;
                         this.screenShake = 0.35;
                         SoundEngine.powerup();
+                        this.spawnParticles(p.x + p.width / 2, p.y + p.height / 2, "#38bdf8", 20);
                         DebugLogger.log("SAVE", `Shield saved player at floor=${this.maxFloor}`);
                         UIController.showPopup("🛡️ המגן הציל אותך מהלבה!", "#38bdf8");
                         UIController.updatePowerupsHUD();
@@ -3767,6 +3889,14 @@
             handleIncomingAttack() {
                 if (this.buffs.shield) {
                     this.buffs.shield = false;
+                    SoundEngine.powerup();
+                    this.spawnParticles(this.player.x + this.player.width / 2, this.player.y + this.player.height / 2, "#38bdf8", 18);
+                    const alertEl = document.getElementById("disruption-alert");
+                    if (alertEl) {
+                        alertEl.textContent = "🛡️ המגן שלך חסם הפרעת יריב!";
+                        alertEl.classList.remove("hidden");
+                        setTimeout(() => alertEl.classList.add("hidden"), 2200);
+                    }
                     UIController.showPopup("🛡️ המגן שלך חסם הפרעת יריב!", "#38bdf8");
                     UIController.updatePowerupsHUD();
                 } else {
@@ -3820,6 +3950,13 @@
                     finalCoinsEarned += 120;
                     st.stats.pvpWins = (st.stats.pvpWins || 0) + 1;
                     CommercialSDK.happyTime();
+                }
+                if (this.isPvP && typeof UIController !== "undefined" && typeof UIController.recordPvPWin === "function") {
+                    if (pvpWon) {
+                        UIController.recordPvPWin(LivePvPBus.peerId, st.user.name, true);
+                    } else if (!this.opponent.isHuman) {
+                        UIController.recordPvPWin("bot_" + (this.opponent.name || "rival"), this.opponent.name || "יריב", false);
+                    }
                 }
                 DebugLogger.log("RUN", `Game Over | gMode=${this.gameMode} | floor=${this.maxFloor} | score=${this.score} | coinsEarned=${finalCoinsEarned} | maxCombo=${this.maxRunCombo} | time=${(this.runTimer || 0).toFixed(1)}s`);
 
@@ -4346,6 +4483,25 @@
                 }
                 ctx.translate(0, -eng.cameraY);
 
+                // Wind Gust Zones (2D)
+                if (eng.windZones) {
+                    for (const wz of eng.windZones) {
+                        if (wz.yBot < eng.cameraY - 40 || wz.yTop > eng.cameraY + H + 40) continue;
+                        ctx.fillStyle = "rgba(56, 189, 248, 0.08)";
+                        ctx.fillRect(0, wz.yTop, W, wz.yBot - wz.yTop);
+                        ctx.strokeStyle = "rgba(186, 230, 253, 0.35)";
+                        ctx.lineWidth = 2;
+                        for (let s = 0; s < 5; s++) {
+                            const sy = wz.yTop + 22 + s * ((wz.yBot - wz.yTop - 34) / 4);
+                            const sx = ((nowMs * 0.25 * wz.dir + s * 140) % W + W) % W;
+                            ctx.beginPath();
+                            ctx.moveTo(sx, sy);
+                            ctx.lineTo(sx + wz.dir * 55, sy);
+                            ctx.stroke();
+                        }
+                    }
+                }
+
                 // Platforms
                 const narrowScale = eng.disruptions.narrowTimer > 0 ? 0.68 : 1.0;
                 for (const plat of eng.platforms) {
@@ -4360,6 +4516,9 @@
                         : plat.type === "bouncing" ? "#22c55e"
                         : plat.type === "moving" ? "#06b6d4"
                         : plat.type === "conveyor" ? "#8b5cf6"
+                        : plat.type === "ice" ? "#38bdf8"
+                        : plat.type === "sticky" ? "#a16207"
+                        : plat.type === "spikes" ? "#475569"
                         : plat.type === "breakable" ? (plat.cracking ? "#ef4444" : "#94a3b8")
                         : biome.plat;
 
@@ -4367,9 +4526,38 @@
                     ctx.roundRect(effX, plat.y, effW, plat.height, plat.isFullWidth ? 0 : 7);
                     ctx.fill();
 
-                    ctx.strokeStyle = plat.type === "golden" ? "#fef08a" : biome.accent;
+                    ctx.strokeStyle = plat.type === "golden" ? "#fef08a"
+                        : plat.type === "ice" ? "#e0f2fe"
+                        : plat.type === "sticky" ? "#facc15"
+                        : plat.type === "spikes" ? "#f87171"
+                        : biome.accent;
                     ctx.lineWidth = plat.isFullWidth ? 2.5 : 2;
                     ctx.stroke();
+
+                    if (plat.type === "ice") {
+                        ctx.fillStyle = "rgba(255,255,255,0.45)";
+                        ctx.fillRect(effX + 8, plat.y + 2, Math.max(12, effW - 16), 3);
+                    } else if (plat.type === "sticky") {
+                        ctx.fillStyle = "#facc15";
+                        for (let d = 14; d < effW - 10; d += 22) {
+                            ctx.beginPath(); ctx.arc(effX + d, plat.y + 4, 3, 0, Math.PI * 2); ctx.fill();
+                        }
+                    } else if (plat.type === "spikes") {
+                        const spCycle = ((eng.runTimer || 0) + (plat.spikePhase || 0)) % 2.8;
+                        if (spCycle >= 1.6) {
+                            const isHot = spCycle >= 2.1;
+                            const spH = isHot ? 10 : 5;
+                            ctx.fillStyle = isHot ? "#ef4444" : "#fbbf24";
+                            for (let sx = effX + 12; sx < effX + effW - 10; sx += 18) {
+                                ctx.beginPath();
+                                ctx.moveTo(sx - 5, plat.y);
+                                ctx.lineTo(sx, plat.y - spH);
+                                ctx.lineTo(sx + 5, plat.y);
+                                ctx.closePath();
+                                ctx.fill();
+                            }
+                        }
+                    }
 
                     if (plat.type === "conveyor") {
                         ctx.fillStyle = "rgba(255,255,255,0.5)";
@@ -4382,12 +4570,35 @@
                         ctx.fillText(plat.floor === 1 ? "★ קומת זינוק בטוחה (1) ★" : `★ צ'קפוינט מעבר קומה ${plat.floor} ★`, effX + effW / 2, plat.y + 15);
                     } else {
                         const cbShape = SaveManager.state.a11y?.colorblindMode
-                            ? (plat.type === "bouncing" ? " ▲" : (plat.type === "breakable" ? " ✕" : (plat.type === "golden" ? " ★" : "")))
+                            ? (plat.type === "bouncing" ? " ▲" : (plat.type === "breakable" ? " ✕" : (plat.type === "golden" ? " ★" : (plat.type === "ice" ? " ❄" : (plat.type === "sticky" ? " ●" : (plat.type === "spikes" ? " ⚠" : ""))))))
                             : "";
                         ctx.fillStyle = "#ffffff";
                         ctx.font = "bold 11px 'Rubik', sans-serif";
                         ctx.textAlign = "center";
                         ctx.fillText(plat.floor + cbShape, effX + effW / 2, plat.y + 13);
+                    }
+                }
+
+                // Pulse Laser Gates (2D)
+                if (eng.laserGates) {
+                    for (const lg of eng.laserGates) {
+                        if (lg.y < eng.cameraY - 40 || lg.y > eng.cameraY + H + 40) continue;
+                        const lCycle = ((eng.runTimer || 0) + (lg.phase || 0)) % 3.2;
+                        if (lCycle >= 2.3) {
+                            ctx.strokeStyle = "#f43f5e";
+                            ctx.lineWidth = 7;
+                            ctx.beginPath(); ctx.moveTo(0, lg.y); ctx.lineTo(W, lg.y); ctx.stroke();
+                            ctx.strokeStyle = "#ffffff";
+                            ctx.lineWidth = 2.5;
+                            ctx.beginPath(); ctx.moveTo(0, lg.y); ctx.lineTo(W, lg.y); ctx.stroke();
+                        } else if (lCycle >= 1.7) {
+                            ctx.save();
+                            ctx.setLineDash([8, 8]);
+                            ctx.strokeStyle = "rgba(251, 191, 36, 0.75)";
+                            ctx.lineWidth = 2;
+                            ctx.beginPath(); ctx.moveTo(0, lg.y); ctx.lineTo(W, lg.y); ctx.stroke();
+                            ctx.restore();
+                        }
                     }
                 }
 
@@ -5358,6 +5569,27 @@
                 this.lavaLight = new THREE.PointLight("#ff7b00", 2.0, 26);
                 this.scene.add(this.lavaMesh, this.lavaCrestMesh, this.lavaLight);
 
+                // 3D Trap Visuals: Spikes geometry, Laser Beam Pool & Wind Streak Pool
+                this.sharedSpikeGeo = new THREE.ConeGeometry(0.14, 0.38, 6);
+                this.laserPool = [];
+                const laserGeo = new THREE.BoxGeometry(halfArenaW * 2.1, 0.16, 0.45);
+                for (let i = 0; i < 4; i++) {
+                    const lMat = new THREE.MeshBasicMaterial({ color: "#f43f5e", transparent: true, opacity: 0.9, fog: false });
+                    const lMesh = new THREE.Mesh(laserGeo, lMat);
+                    lMesh.visible = false;
+                    this.scene.add(lMesh);
+                    this.laserPool.push({ mesh: lMesh, mat: lMat });
+                }
+                this.windPool = [];
+                const windGeo = new THREE.BoxGeometry(2.2, 0.09, 0.09);
+                for (let i = 0; i < 6; i++) {
+                    const wMat = new THREE.MeshBasicMaterial({ color: "#bae6fd", transparent: true, opacity: 0.45, fog: false });
+                    const wMesh = new THREE.Mesh(windGeo, wMat);
+                    wMesh.visible = false;
+                    this.scene.add(wMesh);
+                    this.windPool.push(wMesh);
+                }
+
                 this.applyQuality(SaveManager.state.settings.quality3D);
             }
 
@@ -5486,6 +5718,9 @@
                             : plat.type === "bouncing" ? "#16a34a"
                             : plat.type === "moving" ? "#0891b2"
                             : plat.type === "conveyor" ? "#7c3aed"
+                            : plat.type === "ice" ? "#38bdf8"
+                            : plat.type === "sticky" ? "#a16207"
+                            : plat.type === "spikes" ? "#475569"
                             : plat.type === "breakable" ? "#64748b"
                             : biome.plat;
 
@@ -5493,19 +5728,37 @@
                             color,
                             emissive: color,
                             emissiveIntensity: 0.06,
-                            roughness: 0.36,
-                            metalness: 0.12
+                            roughness: plat.type === "ice" ? 0.12 : 0.36,
+                            metalness: plat.type === "ice" ? 0.35 : 0.12
                         });
                         const mesh = new THREE.Mesh(geom, mat);
                         mesh.castShadow = true;
                         mesh.receiveShadow = true;
 
-                        const rimColor = plat.type === "golden" ? "#fef08a" : biome.accent;
+                        const rimColor = plat.type === "golden" ? "#fef08a"
+                            : plat.type === "ice" ? "#e0f2fe"
+                            : plat.type === "sticky" ? "#facc15"
+                            : plat.type === "spikes" ? "#f87171"
+                            : biome.accent;
                         const rimGeo = new THREE.BoxGeometry(w3 + 0.06, 0.10, 0.18);
                         const rimMat = new THREE.MeshBasicMaterial({ color: rimColor, fog: false });
                         const rimMesh = new THREE.Mesh(rimGeo, rimMat);
                         rimMesh.position.set(0, 0.22, 1.20);
                         mesh.add(rimMesh);
+
+                        let spikeMat = null;
+                        let spikeMeshes = null;
+                        if (plat.type === "spikes") {
+                            spikeMat = new THREE.MeshBasicMaterial({ color: "#ef4444", fog: false });
+                            spikeMeshes = [];
+                            for (let s = -1.5; s <= 1.5; s += 1) {
+                                const sp = new THREE.Mesh(this.sharedSpikeGeo, spikeMat);
+                                sp.position.set(s * (w3 * 0.22), 0.44, 0);
+                                sp.visible = false;
+                                mesh.add(sp);
+                                spikeMeshes.push(sp);
+                            }
+                        }
 
                         const badgeTex = this.badgeCache.getTexture(plat.floor, plat.floor % 50 === 0);
                         const badgeMat = new THREE.MeshBasicMaterial({ map: badgeTex });
@@ -5514,8 +5767,19 @@
                         mesh.add(badgeMesh);
 
                         this.scene.add(mesh);
-                        entry = { mesh, geom, mat, badgeMat, rimGeo, rimMat };
+                        entry = { mesh, geom, mat, badgeMat, rimGeo, rimMat, spikeMat, spikeMeshes };
                         this.platformMeshes.set(plat.floor, entry);
+                    }
+
+                    if (entry.spikeMeshes && entry.spikeMat) {
+                        const spCycle = ((eng.runTimer || 0) + (plat.spikePhase || 0)) % 2.8;
+                        const showSpikes = spCycle >= 1.6;
+                        const isHot = spCycle >= 2.1;
+                        entry.spikeMat.color.set(isHot ? "#ef4444" : "#fbbf24");
+                        for (const sp of entry.spikeMeshes) {
+                            sp.visible = showSpikes;
+                            sp.scale.y = isHot ? 1.0 : 0.45;
+                        }
                     }
 
                     if (plat.cracking) {
@@ -5538,7 +5802,52 @@
                         entry.badgeMat.dispose();
                         if (entry.rimGeo) entry.rimGeo.dispose();
                         if (entry.rimMat) entry.rimMat.dispose();
+                        if (entry.spikeMat) entry.spikeMat.dispose();
                         this.platformMeshes.delete(floor);
+                    }
+                }
+
+                // Sync 3D Pulse Laser Gates
+                if (this.laserPool && eng.laserGates) {
+                    let li = 0;
+                    for (const lg of eng.laserGates) {
+                        if (li >= this.laserPool.length) break;
+                        if (lg.y < eng.cameraY - 120 || lg.y > eng.cameraY + WORLD_CONFIG.logicalHeight + 100) continue;
+                        const lCycle = ((eng.runTimer || 0) + (lg.phase || 0)) % 3.2;
+                        if (lCycle >= 1.7) {
+                            const item = this.laserPool[li++];
+                            const isHot = lCycle >= 2.3;
+                            item.mesh.visible = true;
+                            item.mesh.position.set(0, this.to3DY(lg.y), 0.4);
+                            item.mesh.scale.y = isHot ? 1.0 : 0.35;
+                            item.mat.color.set(isHot ? "#f43f5e" : "#fbbf24");
+                            item.mat.opacity = isHot ? 0.92 : 0.6;
+                        }
+                    }
+                    for (; li < this.laserPool.length; li++) this.laserPool[li].mesh.visible = false;
+                }
+
+                // Sync 3D Wind Gust Streaks
+                if (this.windPool && eng.windZones) {
+                    let activeWz = null;
+                    for (const wz of eng.windZones) {
+                        if (wz.yBot >= eng.cameraY - 40 && wz.yTop <= eng.cameraY + WORLD_CONFIG.logicalHeight + 40) {
+                            activeWz = wz;
+                            break;
+                        }
+                    }
+                    const nowSec = Date.now() * 0.001;
+                    for (let wi = 0; wi < this.windPool.length; wi++) {
+                        const wm = this.windPool[wi];
+                        if (activeWz) {
+                            wm.visible = true;
+                            const wy = activeWz.yTop + ((wi + 0.5) / this.windPool.length) * (activeWz.yBot - activeWz.yTop);
+                            const span = 18;
+                            const wx = (((nowSec * 9 * activeWz.dir + wi * 3.1) % span) + span) % span - span / 2;
+                            wm.position.set(wx, this.to3DY(wy), 1.0);
+                        } else {
+                            wm.visible = false;
+                        }
                     }
                 }
             }
@@ -6406,8 +6715,87 @@
                     const pct = Math.min(100, Math.max(0, ((50 - rem) / 50) * 100));
                     document.getElementById("pvp-milestone-bar").style.width = pct + "%";
                     document.getElementById("pvp-milestone-text").textContent = `עוד ${rem} קומות`;
+                    this.renderPvPScoreboards();
                 } else {
                     document.getElementById("pvp-hud").classList.add("hidden");
+                }
+            },
+
+            getPvPScoreEntries() {
+                if (!this.sessionScores) this.sessionScores = {};
+                const entries = [];
+                const seen = new Set();
+                const addEntry = (id, name) => {
+                    if (!id || seen.has(id)) return;
+                    seen.add(id);
+                    entries.push({
+                        id,
+                        name: SecurityUtils.sanitizeName(name, "שחקן"),
+                        wins: this.sessionScores[id] || 0,
+                        isMe: id === LivePvPBus.peerId
+                    });
+                };
+                addEntry(LivePvPBus.peerId, SaveManager.state.user.name);
+                if (Array.isArray(this.roomRoster) && this.roomRoster.length > 0) {
+                    this.roomRoster.forEach(pl => addEntry(pl.id, pl.name));
+                }
+                if (game.peers && game.peers.size > 0) {
+                    game.peers.forEach(r => addEntry(r.id, r.name));
+                } else if (game.isPvP && game.opponent && game.opponent.name) {
+                    const oppKey = game.opponent.isHuman ? (game.opponent.id || "human_" + game.opponent.name) : ("bot_" + game.opponent.name);
+                    addEntry(oppKey, game.opponent.name);
+                }
+                return entries.sort((a, b) => b.wins - a.wins || (a.isMe ? -1 : 1));
+            },
+
+            recordPvPWin(winnerId, winnerName, broadcast = false) {
+                if (!this.sessionScores) this.sessionScores = {};
+                const key = winnerId || LivePvPBus.peerId;
+                this.sessionScores[key] = (this.sessionScores[key] || 0) + 1;
+                if (broadcast && LivePvPBus.isLivePeer) {
+                    LivePvPBus.send("match_winner", {
+                        winnerId: key,
+                        winnerName: winnerName || SaveManager.state.user.name,
+                        scores: this.sessionScores
+                    });
+                }
+                this.renderPvPScoreboards();
+                this.renderRoomLobbyRoster();
+            },
+
+            renderPvPScoreboards() {
+                const entries = this.getPvPScoreEntries();
+                const stripEl = document.getElementById("pvp-wins-strip");
+                const overEl = document.getElementById("pvp-gameover-scores");
+                const hasScores = game.isPvP && entries.length >= 2;
+                if (stripEl) {
+                    if (hasScores) {
+                        stripEl.classList.remove("hidden");
+                        stripEl.innerHTML = `<span class="text-amber-400">🏆 ניצחונות:</span>` + entries.map(e => {
+                            const safeN = SecurityUtils.escapeHTML(e.name);
+                            const cls = e.isMe ? "text-cyan-300" : "text-slate-200";
+                            return `<span class="${cls} px-1.5 py-0.5 rounded bg-slate-900/90 border border-slate-700">${safeN}: <strong class="text-amber-300">${e.wins}</strong></span>`;
+                        }).join("");
+                    } else {
+                        stripEl.classList.add("hidden");
+                    }
+                }
+                if (overEl) {
+                    if (hasScores && game.state === "GAMEOVER") {
+                        overEl.classList.remove("hidden");
+                        const medals = ["🥇", "🥈", "🥉"];
+                        overEl.innerHTML = `<div class="text-[10px] font-extrabold text-amber-300 mb-1">🏆 טבלת ניצחונות בחדר</div>` + entries.map((e, idx) => {
+                            const safeN = SecurityUtils.escapeHTML(e.name);
+                            const medal = medals[idx] || "•";
+                            const meTag = e.isMe ? " <span class='text-cyan-300'>(אתה)</span>" : "";
+                            return `<div class="flex items-center justify-between text-[11px] px-2 py-0.5 rounded bg-slate-900/80">
+                                <span class="font-bold text-white">${medal} ${safeN}${meTag}</span>
+                                <span class="font-extrabold text-amber-300">${e.wins} ניצחונות</span>
+                            </div>`;
+                        }).join("");
+                    } else {
+                        overEl.classList.add("hidden");
+                    }
                 }
             },
 
@@ -6621,6 +7009,7 @@
                 menuOverlay.classList.toggle("pvp-postmatch", !!game.isPvP);
                 menuOverlay.classList.toggle("solo-postmatch", !game.isPvP);
                 document.getElementById("btn-solo-back-home")?.classList.toggle("hidden", !!game.isPvP);
+                this.renderPvPScoreboards();
                 menuOverlay.classList.remove("hidden");
                 menuOverlay.scrollTop = 0;
             },
@@ -6632,6 +7021,7 @@
                     LivePvPBus.send("rematch_exit", { name: SaveManager.state.user.name });
                 }
                 LivePvPBus.closeRoom();
+                this.sessionScores = {};
                 game.isPvP = false;
                 game.state = "MENU";
                 this.pvpPostMatch = { active: false, localReady: false, remoteReady: false, isHuman: false, oppName: "", oppHeroId: "bubble_djinn" };
@@ -7391,8 +7781,10 @@
                         const isMe = pl.id === LivePvPBus.peerId;
                         const hero = HERO_ROSTER.find(h => h.id === pl.heroId) || HERO_ROSTER[0];
                         const safeName = SecurityUtils.escapeHTML(SecurityUtils.sanitizeName(pl.name, "שחקן"));
+                        const wins = (this.sessionScores && this.sessionScores[pl.id]) || 0;
+                        const winBadge = wins > 0 ? `<span class="text-[10px] text-emerald-300 font-extrabold mr-1">🏆 ${wins}</span>` : "";
                         return `<div class="flex items-center justify-between px-2 py-1 rounded bg-slate-900/90 border border-slate-800">
-                            <span class="font-bold text-white">${i + 1}. ${safeName} ${pl.isHost ? "👑" : ""} ${isMe ? "<span class='text-cyan-300'>(אתה)</span>" : ""}</span>
+                            <span class="font-bold text-white">${i + 1}. ${safeName} ${pl.isHost ? "👑" : ""} ${isMe ? "<span class='text-cyan-300'>(אתה)</span>" : ""}${winBadge}</span>
                             <span class="text-[10px] text-amber-300">${SecurityUtils.escapeHTML(hero.name)}</span>
                         </div>`;
                     }).join("");
@@ -7516,6 +7908,18 @@
                         } else {
                             this.updateHUD();
                         }
+                    } else if (msg.type === "match_winner" && game.isPvP) {
+                        if (!this.sessionScores) this.sessionScores = {};
+                        if (msg.scores && typeof msg.scores === "object") {
+                            for (const [pid, cnt] of Object.entries(msg.scores)) {
+                                const n = Number(cnt) || 0;
+                                if (n > (this.sessionScores[pid] || 0)) this.sessionScores[pid] = n;
+                            }
+                        } else if (msg.winnerId) {
+                            this.sessionScores[msg.winnerId] = (this.sessionScores[msg.winnerId] || 0) + 1;
+                        }
+                        this.renderPvPScoreboards();
+                        this.renderRoomLobbyRoster();
                     } else if (msg.type === "rematch_ready" && game.isPvP) {
                         if (this.pvpPostMatch && this.pvpPostMatch.active && this.pvpPostMatch.isHuman) {
                             this.pvpPostMatch.remoteReady = true;
@@ -7940,146 +8344,11 @@
                     SoundEngine.powerup();
                     this.refreshMenuHeroCard();
                     this.openVipStore();
-                    this.showPopup("🚀 +5 כרטיסי זינוק נוספו למלאי!", "#4ade80");
+                    this.showPopup("+5 זינוקים נוספו לבנק!", "#38bdf8");
                 };
 
-                document.getElementById("btn-ad-free-gems").onclick = () => {
-                    CommercialSDK.showRewardedAd("+8 יהלומים", () => {
-                        SaveManager.state.gems += 8;
-                        SaveManager.save();
-                        SoundEngine.powerup();
-                        this.refreshMenuHeroCard();
-                        this.openVipStore();
-                        this.showPopup("💎 +8 יהלומים נוספו חינם!", "#e879f9");
-                    });
-                };
-
-                // Parity modal close handler
-                const closeParityBtn = document.getElementById("close-parity-btn");
-                if (closeParityBtn) closeParityBtn.onclick = () => document.getElementById("parity-modal").classList.add("hidden");
-
-                // Settings Modal
-                const openSettings = () => {
-                    if (game.state === "PLAYING" && !game.isPvP) game.state = "PAUSED";
-                    const st = SaveManager.state.settings;
-                    document.getElementById("speed-slider").value = st.runSpeedPct;
-                    document.getElementById("speed-val-label").textContent = `${st.runSpeedPct}%`;
-                    document.getElementById("vol-slider").value = Math.round(st.volume * 100);
-                    document.getElementById("vol-val-label").textContent = `${Math.round(st.volume * 100)}%`;
-                    document.getElementById("music-slider").value = Math.round((st.musicVolume ?? 0.42) * 100);
-                    document.getElementById("music-val-label").textContent = `${Math.round((st.musicVolume ?? 0.42) * 100)}%`;
-                    document.querySelectorAll(".quality-btn").forEach(b => {
-                        const active = b.dataset.q === st.quality3D;
-                        b.className = `quality-btn py-1.5 rounded-lg text-xs font-bold border cursor-pointer ${
-                            active ? "bg-cyan-500 text-slate-950 border-cyan-300" : "bg-slate-800 text-slate-300 border-slate-700"
-                        }`;
-                    });
-                    document.getElementById("settings-modal").classList.remove("hidden");
-                };
-                document.getElementById("hud-settings-btn").onclick = openSettings;
-
-                document.getElementById("speed-slider").oninput = e => {
-                    const v = Number(e.target.value);
-                    SaveManager.state.settings.runSpeedPct = v;
-                    document.getElementById("speed-val-label").textContent = `${v}%`;
-                };
-                document.querySelectorAll(".speed-preset").forEach(btn => {
-                    btn.onclick = () => {
-                        const v = Number(btn.dataset.speed);
-                        SaveManager.state.settings.runSpeedPct = v;
-                        document.getElementById("speed-slider").value = v;
-                        document.getElementById("speed-val-label").textContent = `${v}%`;
-                    };
-                });
-                document.getElementById("vol-slider").oninput = e => {
-                    const v = Number(e.target.value);
-                    SaveManager.state.settings.volume = v / 100;
-                    document.getElementById("vol-val-label").textContent = `${v}%`;
-                };
-                document.getElementById("music-slider").oninput = e => {
-                    const v = Number(e.target.value);
-                    SaveManager.state.settings.musicVolume = v / 100;
-                    document.getElementById("music-val-label").textContent = `${v}%`;
-                };
-                document.querySelectorAll(".quality-btn").forEach(btn => {
-                    btn.onclick = () => {
-                        SaveManager.state.settings.quality3D = btn.dataset.q;
-                        if (renderer3D) renderer3D.applyQuality(btn.dataset.q);
-                        openSettings();
-                    };
-                });
-                document.getElementById("swap-hands-btn").onclick = () => {
-                    SaveManager.state.settings.swapHands = !SaveManager.state.settings.swapHands;
-                    SaveManager.save();
-                    this.applyHandSwapVisuals();
-                };
-                const ghostBtn = document.getElementById("toggle-ghost-btn");
-                if (ghostBtn) {
-                    ghostBtn.textContent = SaveManager.state.settings.showGhost === false ? "מוסתר" : "פעיל";
-                    ghostBtn.onclick = () => {
-                        SaveManager.state.settings.showGhost = SaveManager.state.settings.showGhost === false;
-                        SaveManager.save();
-                        ghostBtn.textContent = SaveManager.state.settings.showGhost ? "פעיל" : "מוסתר";
-                    };
-                }
-
-                const closeSettings = () => {
-                    SaveManager.save();
-                    document.getElementById("settings-modal").classList.add("hidden");
-                    if (game.state === "PAUSED" && document.getElementById("pause-overlay").classList.contains("hidden")) {
-                        game.state = "PLAYING";
-                    }
-                };
-                document.getElementById("close-settings-btn").onclick = closeSettings;
-                document.getElementById("save-settings-btn").onclick = closeSettings;
-
-                document.getElementById("btn-copy-logs").onclick = () => {
-                    const report = DebugLogger.buildReport();
-                    if (navigator.clipboard && navigator.clipboard.writeText) {
-                        navigator.clipboard.writeText(report).then(() => {
-                            this.showPopup("📋 דוח הלוגים הועתק! הדבק אותו בצ'אט", "#4ade80");
-                        }).catch(() => {
-                            prompt("העתק את הלוגים מכאן:", report);
-                        });
-                    } else {
-                        prompt("העתק את הלוגים מכאן:", report);
-                    }
-                };
-                document.getElementById("btn-download-logs").onclick = () => {
-                    const report = DebugLogger.buildReport();
-                    const blob = new Blob([report], { type: "text/plain;charset=utf-8" });
-                    const url = URL.createObjectURL(blob);
-                    const a = document.createElement("a");
-                    a.href = url;
-                    a.download = `hero-tower-logs-${Date.now()}.txt`;
-                    a.click();
-                    setTimeout(() => URL.revokeObjectURL(url), 1000);
-                    this.showPopup("💾 קובץ הלוגים ירד!", "#38bdf8");
-                };
-
-                const toggleTouchBtn = document.getElementById("toggle-touch-btn");
-                if (toggleTouchBtn) {
-                    toggleTouchBtn.onclick = () => {
-                        if (this.forceTouchState === "auto") {
-                            this.forceTouchState = "on";
-                            toggleTouchBtn.textContent = "מופעל תמיד";
-                        } else if (this.forceTouchState === "on") {
-                            this.forceTouchState = "off";
-                            toggleTouchBtn.textContent = "מוסתר";
-                        } else {
-                            this.forceTouchState = "auto";
-                            toggleTouchBtn.textContent = "אוטומטי";
-                        }
-                        this.syncTouchControlsVisibility();
-                    };
-                }
-
-                // PvP Modal & Matchmaking (10s Online Quick Match vs 5-Player Friend Rooms!)
                 const cancelQuickMatch = () => {
-                    if (this.quickMatchTimer) {
-                        clearInterval(this.quickMatchTimer);
-                        this.quickMatchTimer = null;
-                    }
+                    if (this.quickMatchTimer) { clearInterval(this.quickMatchTimer); this.quickMatchTimer = null; }
                     this.quickMatchSearching = false;
                     const qBtn = document.getElementById("btn-quick-match");
                     if (qBtn) qBtn.textContent = "⚡ קרב מהיר אונליין (חיפוש יריב 10 שנ')";
@@ -8180,6 +8449,7 @@
                         return;
                     }
                     cancelQuickMatch();
+                    this.sessionScores = {};
                     const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
                     let code = "";
                     for (let i = 0; i < 4; i++) code += chars[Math.floor(Math.random() * chars.length)];
