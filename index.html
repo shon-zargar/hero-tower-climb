@@ -5187,8 +5187,9 @@
                 this.skyCanvas.width = 4;
                 this.skyCanvas.height = 256;
                 this.skyTex = new THREE.CanvasTexture(this.skyCanvas);
+                if (THREE.sRGBEncoding) this.skyTex.encoding = THREE.sRGBEncoding;
                 this.skyBackdropMesh = new THREE.Mesh(
-                    new THREE.PlaneGeometry(180, 120),
+                    new THREE.PlaneGeometry(160, 62),
                     new THREE.MeshBasicMaterial({ map: this.skyTex, depthWrite: false, fog: false })
                 );
                 this.skyBackdropMesh.position.set(0, 0, -45);
@@ -5202,10 +5203,6 @@
                 this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
                 this.renderer.setSize(WORLD_CONFIG.logicalWidth, WORLD_CONFIG.logicalHeight);
                 if (THREE.sRGBEncoding) this.renderer.outputEncoding = THREE.sRGBEncoding;
-                if (THREE.ACESFilmicToneMapping !== undefined) {
-                    this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-                    this.renderer.toneMappingExposure = 1.15;
-                }
                 this.renderer.shadowMap.enabled = true;
                 this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
                 this.container.appendChild(this.renderer.domElement);
@@ -5217,18 +5214,18 @@
                 }
                 window.addEventListener("resize", () => this.resizeToContainer());
 
-                this.hemiLight = new THREE.HemisphereLight("#f8fafc", "#312e81", 1.12);
+                this.hemiLight = new THREE.HemisphereLight("#e2e8f0", "#1e1b4b", 0.62);
                 this.scene.add(this.hemiLight);
 
-                this.dirLight = new THREE.DirectionalLight("#fffbeb", 1.38);
-                this.dirLight.position.set(12, 22, 18);
+                this.dirLight = new THREE.DirectionalLight("#ffffff", 1.05);
+                this.dirLight.position.set(10, 22, 16);
                 this.dirLight.castShadow = true;
                 this.dirLight.shadow.mapSize.width = 1024;
                 this.dirLight.shadow.mapSize.height = 1024;
                 this.scene.add(this.dirLight);
 
-                // Rim & Fill Studio Accent Lights for crisp 3D hero silhouettes without washing out reds
-                this.rimLight = new THREE.DirectionalLight("#38bdf8", 0.65);
+                // Rim & Fill Studio Accent Lights for crisp 3D hero silhouettes & rich depth
+                this.rimLight = new THREE.DirectionalLight("#38bdf8", 0.45);
                 this.rimLight.position.set(-14, 10, -12);
                 this.scene.add(this.rimLight);
 
@@ -5247,16 +5244,18 @@
                 for (let i = 0; i < 36; i++) {
                     const isRing = i % 5 === 0;
                     const mesh = new THREE.Mesh(
-                        isRing ? new THREE.TorusGeometry(2.2, 0.14, 8, 24) : new THREE.DodecahedronGeometry(1.1 + (i % 3) * 0.7, 1),
+                        isRing ? new THREE.TorusGeometry(2.0, 0.16, 8, 24) : new THREE.DodecahedronGeometry(1.1 + (i % 3) * 0.6, 0),
                         new THREE.MeshStandardMaterial({
-                            color: i % 2 === 0 ? "#38bdf8" : "#f472b6",
+                            color: i % 2 === 0 ? "#38bdf8" : "#a855f7",
+                            emissive: i % 2 === 0 ? "#0284c7" : "#6b21a8",
+                            emissiveIntensity: 0.35,
                             transparent: true,
-                            opacity: 0.24,
-                            roughness: 0.7
+                            opacity: 0.42,
+                            roughness: 0.45
                         })
                     );
                     const side = i % 2 === 0 ? -1 : 1;
-                    mesh.position.set(side * (13.5 + (i % 4) * 3.5), i * 14 - 10, -10 - (i % 5) * 4);
+                    mesh.position.set(side * (10.8 + (i % 3) * 2.8), i * 13 - 8, -8 - (i % 4) * 3.5);
                     this.scenicGroup.add(mesh);
                     this.scenicProps.push(mesh);
                 }
@@ -5384,7 +5383,9 @@
                     ctx.fillStyle = grad;
                     ctx.fillRect(0, 0, 4, 256);
                 }
-                return new THREE.CanvasTexture(c);
+                const tex = new THREE.CanvasTexture(c);
+                if (THREE.sRGBEncoding) tex.encoding = THREE.sRGBEncoding;
+                return tex;
             }
 
             resizeToContainer() {
@@ -5481,29 +5482,29 @@
                     if (!entry) {
                         const w3 = plat.width * this.SCALE;
                         const geom = new THREE.BoxGeometry(w3, 0.54, 2.45);
-                        const color = plat.type === "golden" ? "#facc15"
-                            : plat.type === "bouncing" ? "#4ade80"
-                            : plat.type === "moving" ? "#22d3ee"
-                            : plat.type === "conveyor" ? "#a855f7"
-                            : plat.type === "breakable" ? "#cbd5e1"
+                        const color = plat.type === "golden" ? "#eab308"
+                            : plat.type === "bouncing" ? "#16a34a"
+                            : plat.type === "moving" ? "#0891b2"
+                            : plat.type === "conveyor" ? "#7c3aed"
+                            : plat.type === "breakable" ? "#64748b"
                             : biome.plat;
 
                         const mat = new THREE.MeshStandardMaterial({
                             color,
                             emissive: color,
-                            emissiveIntensity: 0.30,
-                            roughness: 0.25,
-                            metalness: 0.15
+                            emissiveIntensity: 0.06,
+                            roughness: 0.36,
+                            metalness: 0.12
                         });
                         const mesh = new THREE.Mesh(geom, mat);
                         mesh.castShadow = true;
                         mesh.receiveShadow = true;
 
                         const rimColor = plat.type === "golden" ? "#fef08a" : biome.accent;
-                        const rimGeo = new THREE.BoxGeometry(w3 + 0.08, 0.10, 2.52);
+                        const rimGeo = new THREE.BoxGeometry(w3 + 0.06, 0.10, 0.18);
                         const rimMat = new THREE.MeshBasicMaterial({ color: rimColor, fog: false });
                         const rimMesh = new THREE.Mesh(rimGeo, rimMat);
-                        rimMesh.position.set(0, 0.25, 0);
+                        rimMesh.position.set(0, 0.22, 1.20);
                         mesh.add(rimMesh);
 
                         const badgeTex = this.badgeCache.getTexture(plat.floor, plat.floor % 50 === 0);
