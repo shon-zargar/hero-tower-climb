@@ -3417,6 +3417,16 @@
                         }
                         p.y = plat.y - p.height;
                         p.vy = 0;
+                        if (!this.isPvP && SaveManager.state.a11y?.autoJump) {
+                            p.vy = WORLD_CONFIG.jumpForce * hero.stats.jump * 1.06;
+                            p.isGrounded = false;
+                            p.groundedPlat = null;
+                            p.jumpsUsed = 1;
+                            p.coyoteTimer = 0;
+                            p.squish = 1.32;
+                            SoundEngine.doubleJump();
+                            this.spawnParticles(p.x + p.width / 2, plat.y, "#4ade80", 12);
+                        }
                     }
                 } else {
                     p.isGrounded = false;
@@ -8073,11 +8083,9 @@
                     const btn = document.getElementById("btn-pvp-rematch");
                     const statusEl = document.getElementById("pvp-rematch-status");
                     if (!pm.isHuman) {
-                        btn.disabled = true;
-                        btn.textContent = "⏳ ממתין ליריב...";
-                        if (statusEl) statusEl.textContent = "⏳ ממתין לאישור היריב לקרב חוזר...";
+                        if (btn) btn.disabled = true;
+                        if (statusEl) statusEl.textContent = `⚔️ ${pm.oppName} מוכן! מתחיל קרב חוזר...`;
                         setTimeout(() => {
-                            if (!this.pvpPostMatch?.active) return;
                             SaveManager.state.coins = Math.max(0, SaveManager.state.coins - 50);
                             SaveManager.save();
                             this.syncAllCurrencyDisplays(true);
@@ -8347,6 +8355,22 @@
                     this.showPopup("+5 זינוקים נוספו לבנק!", "#38bdf8");
                 };
 
+                document.getElementById("btn-ad-free-gems").onclick = () => {
+                    CommercialSDK.showRewardedAd("15 יהלומים חינם", () => {
+                        SaveManager.state.gems += 15;
+                        SaveManager.save();
+                        SoundEngine.fanfare();
+                        this.refreshMenuHeroCard();
+                        this.openVipStore();
+                        this.syncAllCurrencyDisplays(true);
+                        this.showPopup("💎 +15 יהלומים נוספו לחשבון!", "#facc15");
+                    });
+                };
+
+                document.getElementById("close-parity-btn").onclick = () => {
+                    document.getElementById("parity-modal")?.classList.add("hidden");
+                };
+
                 const cancelQuickMatch = () => {
                     if (this.quickMatchTimer) { clearInterval(this.quickMatchTimer); this.quickMatchTimer = null; }
                     this.quickMatchSearching = false;
@@ -8542,6 +8566,134 @@
                             }
                         }
                     );
+                };
+
+                // Settings Modal & Controls
+                const refreshSettingsUI = () => {
+                    const s = SaveManager.state.settings;
+                    const spd = s.runSpeedPct || 75;
+                    const spSlider = document.getElementById("speed-slider");
+                    const spLbl = document.getElementById("speed-val-label");
+                    if (spSlider) spSlider.value = spd;
+                    if (spLbl) spLbl.textContent = `${spd}%`;
+
+                    const vol = Math.round((s.volume ?? 0.7) * 100);
+                    const volSlider = document.getElementById("vol-slider");
+                    const volLbl = document.getElementById("vol-val-label");
+                    if (volSlider) volSlider.value = vol;
+                    if (volLbl) volLbl.textContent = `${vol}%`;
+
+                    const mus = Math.round((s.musicVolume ?? 0.42) * 100);
+                    const musSlider = document.getElementById("music-slider");
+                    const musLbl = document.getElementById("music-val-label");
+                    if (musSlider) musSlider.value = mus;
+                    if (musLbl) musLbl.textContent = `${mus}%`;
+
+                    document.querySelectorAll(".quality-btn").forEach(qb => {
+                        const active = qb.dataset.q === (s.quality3D || "medium");
+                        qb.className = `quality-btn py-1.5 rounded-lg text-xs font-bold border cursor-pointer ${
+                            active ? "bg-cyan-500 text-slate-950 border-cyan-300" : "bg-slate-800 text-slate-300 border-slate-700"
+                        }`;
+                    });
+
+                    const tBtn = document.getElementById("toggle-touch-btn");
+                    if (tBtn) {
+                        const tm = this.forceTouchState || "auto";
+                        tBtn.textContent = tm === "on" ? "תמיד פעיל" : (tm === "off" ? "כבוי" : "אוטומטי");
+                    }
+                    this.applyHandSwapVisuals();
+
+                    const gBtn = document.getElementById("toggle-ghost-btn");
+                    if (gBtn) {
+                        const on = s.showGhost !== false;
+                        gBtn.textContent = on ? "פעיל" : "כבוי";
+                    }
+                };
+
+                const openSettingsModal = () => {
+                    this.lastModalTrigger = document.activeElement;
+                    if (game.state === "PLAYING" && !game.isPvP) game.state = "PAUSED";
+                    refreshSettingsUI();
+                    document.getElementById("settings-modal")?.classList.remove("hidden");
+                    try { if (window.history?.pushState) window.history.pushState({ modal: "settings" }, ""); } catch (e) {}
+                    document.getElementById("close-settings-btn")?.focus();
+                };
+                const closeSettingsModal = () => {
+                    SaveManager.save();
+                    document.getElementById("settings-modal")?.classList.add("hidden");
+                    if (game.state === "PAUSED" && document.getElementById("pause-overlay")?.classList.contains("hidden")) {
+                        game.state = "PLAYING";
+                    }
+                    this.lastModalTrigger?.focus?.();
+                };
+
+                document.getElementById("hud-settings-btn").onclick = openSettingsModal;
+                document.getElementById("close-settings-btn").onclick = closeSettingsModal;
+                document.getElementById("save-settings-btn").onclick = closeSettingsModal;
+
+                document.getElementById("speed-slider").oninput = e => {
+                    const v = Number(e.target.value) || 75;
+                    SaveManager.state.settings.runSpeedPct = v;
+                    document.getElementById("speed-val-label").textContent = `${v}%`;
+                    SaveManager.save();
+                };
+                document.querySelectorAll(".speed-preset").forEach(btn => {
+                    btn.onclick = () => {
+                        const v = Number(btn.dataset.speed) || 75;
+                        SaveManager.state.settings.runSpeedPct = v;
+                        SaveManager.save();
+                        refreshSettingsUI();
+                    };
+                });
+                document.getElementById("vol-slider").oninput = e => {
+                    const v = Number(e.target.value);
+                    SaveManager.state.settings.volume = v / 100;
+                    document.getElementById("vol-val-label").textContent = `${v}%`;
+                    SaveManager.save();
+                };
+                document.getElementById("music-slider").oninput = e => {
+                    const v = Number(e.target.value);
+                    SaveManager.state.settings.musicVolume = v / 100;
+                    document.getElementById("music-val-label").textContent = `${v}%`;
+                    SaveManager.save();
+                };
+                document.querySelectorAll(".quality-btn").forEach(btn => {
+                    btn.onclick = () => {
+                        const q = btn.dataset.q || "medium";
+                        SaveManager.state.settings.quality3D = q;
+                        SaveManager.save();
+                        if (typeof renderer3D !== "undefined" && renderer3D) renderer3D.applyQuality(q);
+                        refreshSettingsUI();
+                    };
+                });
+                document.getElementById("toggle-touch-btn").onclick = () => {
+                    const cur = this.forceTouchState || "auto";
+                    this.forceTouchState = cur === "auto" ? "on" : (cur === "on" ? "off" : "auto");
+                    this.syncTouchControlsVisibility();
+                    refreshSettingsUI();
+                };
+                document.getElementById("swap-hands-btn").onclick = () => {
+                    SaveManager.state.settings.swapHands = !SaveManager.state.settings.swapHands;
+                    SaveManager.save();
+                    this.applyHandSwapVisuals();
+                };
+                document.getElementById("toggle-ghost-btn").onclick = () => {
+                    SaveManager.state.settings.showGhost = SaveManager.state.settings.showGhost === false;
+                    SaveManager.save();
+                    refreshSettingsUI();
+                };
+                document.getElementById("btn-copy-logs").onclick = () => {
+                    const txt = DebugLogger.buildReport();
+                    navigator.clipboard?.writeText(txt);
+                    this.showPopup("📋 דוח הלוגים הועתק!", "#38bdf8");
+                };
+                document.getElementById("btn-download-logs").onclick = () => {
+                    const txt = DebugLogger.buildReport();
+                    const blob = new Blob([txt], { type: "text/plain" });
+                    const a = document.createElement("a");
+                    a.href = URL.createObjectURL(blob);
+                    a.download = `hero-tower-logs-${Date.now()}.txt`;
+                    a.click();
                 };
 
                 // Accessibility Modal & Controls (Focus Return, ARIA Tabs, Privacy & Save Export/Import/Erase)
