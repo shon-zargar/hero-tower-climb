@@ -2954,6 +2954,19 @@
                         this.conn = conn;
                         this.bindDataConn(conn, () => {
                             DebugLogger.log("PVP", `Host DataConn open with guest in ${code}`);
+                            if (typeof UIController !== "undefined" && Array.isArray(UIController.roomRoster) && UIController.roomRoster.length > 0) {
+                                this._seq = (this._seq || 0) + 1;
+                                if (!this._bootNonce) this._bootNonce = Math.random().toString(36).slice(2, 6);
+                                try {
+                                    conn.send({
+                                        msgId: `${this.peerId}_${this._bootNonce}_${this._seq}`,
+                                        sender: this.peerId,
+                                        roomCode: this.roomCode,
+                                        type: "room_roster",
+                                        players: UIController.roomRoster
+                                    });
+                                } catch (e) {}
+                            }
                         });
                     });
                     this.peer.on("disconnected", () => {
