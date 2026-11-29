@@ -336,7 +336,8 @@
             display: none !important;
         }
 
-        #shop-tabs, #shop-tabs * {
+        #shop-tabs,
+        #shop-tabs * {
             touch-action: pan-x !important;
             -webkit-overflow-scrolling: touch;
             scrollbar-width: none;
@@ -1155,7 +1156,8 @@
                     <h3 class="font-black text-sm sm:text-base text-amber-300 mt-1">👑 חבילת VIP אגדית הכל-כלול</h3>
                     <p class="text-xs text-slate-200 mt-0.5">✨ <strong>3,000 🪙</strong> + <strong>200 💎</strong> +
                         <strong>הסרת פרסומות מעבר</strong> + <strong>Gold Pass</strong> + <strong>גיבור אגדי
-                            מתנה!</strong></p>
+                            מתנה!</strong>
+                    </p>
                 </div>
                 <button data-sku="starter_vip"
                     class="iap-buy-btn px-4 py-2.5 rounded-xl bg-gradient-to-r from-amber-400 to-yellow-500 hover:brightness-110 text-slate-950 font-black text-xs shrink-0 cursor-pointer shadow-lg gold-pulse">
@@ -4267,6 +4269,7 @@
                             y: p.y,
                             floor: this.maxFloor,
                             heroId: hero.id,
+                            name: SaveManager.state.user.name,
                             alive: this.state === "PLAYING"
                         });
                     } else {
@@ -7064,8 +7067,8 @@
                 document.querySelectorAll(".gmode-btn").forEach(btn => {
                     const active = btn.dataset.gmode === gm;
                     btn.className = `gmode-btn w-full p-2.5 rounded-xl border text-right cursor-pointer transition ${active
-                            ? "bg-gradient-to-r from-amber-400 to-pink-500 text-slate-950 border-amber-200 shadow-lg"
-                            : "bg-slate-900/90 text-slate-200 border-slate-700 hover:bg-slate-800"
+                        ? "bg-gradient-to-r from-amber-400 to-pink-500 text-slate-950 border-amber-200 shadow-lg"
+                        : "bg-slate-900/90 text-slate-200 border-slate-700 hover:bg-slate-800"
                         }`;
                 });
             },
@@ -8429,7 +8432,6 @@
                             this.roomRoster.push({ id: msg.sender, name: cleanGuestName, heroId: validGuestHero, isHost: false });
                             this.showPopup(`🎉 ${cleanGuestName} הצטרף לחדר! (${this.roomRoster.length}/5)`, "#4ade80");
                         }
-                        LivePvPBus.send("room_roster", { players: this.roomRoster });
                         this.renderRoomLobbyRoster();
                     } else if (msg.type === "room_full" && msg.targetId === LivePvPBus.peerId) {
                         LivePvPBus.closeRoom();
@@ -8460,18 +8462,25 @@
                         const sy = SecurityUtils.clampNum(msg.y, -9999999, WORLD_CONFIG.logicalHeight + 200, 500);
                         const sFloor = Math.floor(SecurityUtils.clampNum(msg.floor, 1, 99999, 1));
                         const sHero = HERO_ROSTER.some(h => h.id === msg.heroId) ? msg.heroId : "bubble_djinn";
+                        const sName = msg.name ? SecurityUtils.sanitizeName(msg.name, "") : "";
                         const rival = game.peers?.get(msg.sender);
                         if (rival) {
                             rival.x = sx;
                             rival.y = sy;
                             rival.floor = sFloor;
                             rival.heroId = sHero;
+                            if (sName) rival.name = sName;
+                        }
+                        if (sName && Array.isArray(this.roomRoster)) {
+                            const rp = this.roomRoster.find(p => p.id === msg.sender);
+                            if (rp && rp.name !== sName) rp.name = sName;
                         }
                         if (game.opponent.isHuman && (!game.peers || game.peers.size <= 1)) {
                             game.opponent.x = sx;
                             game.opponent.y = sy;
                             game.opponent.floor = sFloor;
                             game.opponent.heroId = sHero;
+                            if (sName) game.opponent.name = sName;
                         }
                         if (msg.alive === false && game.state === "PLAYING") {
                             if (rival && rival.alive) {
@@ -8514,7 +8523,23 @@
                             this.renderPvPScoreboards();
                             this.renderRoomLobbyRoster();
                         }
+                    } else if (msg.type === "name_update" && msg.name) {
+                        const cleanN = SecurityUtils.sanitizeName(msg.name, "שחקן");
+                        if (Array.isArray(this.roomRoster)) {
+                            const rp = this.roomRoster.find(p => p.id === msg.sender);
+                            if (rp) rp.name = cleanN;
+                            if (LivePvPBus.isHost) LivePvPBus.send("room_roster", { players: this.roomRoster });
+                            this.renderRoomLobbyRoster();
+                        }
+                        const rival = game.peers?.get(msg.sender);
+                        if (rival) rival.name = cleanN;
+                        if (game.opponent.isHuman && (!game.peers || game.peers.size <= 1)) game.opponent.name = cleanN;
+                        this.renderPvPScoreboards();
                     } else if (msg.type === "rematch_ready" && game.isPvP) {
+                        if (msg.name && Array.isArray(this.roomRoster)) {
+                            const rp = this.roomRoster.find(p => p.id === msg.sender);
+                            if (rp) rp.name = SecurityUtils.sanitizeName(msg.name, rp.name);
+                        }
                         if (msg.scores) this.mergeSessionScores(msg.scores);
                         if (this.pvpPostMatch && this.pvpPostMatch.active && this.pvpPostMatch.isHuman) {
                             this.pvpPostMatch.remoteReady = true;
@@ -8631,11 +8656,10 @@
                         const target = tab.dataset.homeTab;
                         document.querySelectorAll(".home-tab-btn").forEach(t => {
                             const active = t.dataset.homeTab === target;
-                            t.className = `home-tab-btn relative py-1.5 px-2 rounded-lg font-extrabold cursor-pointer transition ${
-                                active
+                            t.className = `home-tab-btn relative py-1.5 px-2 rounded-lg font-extrabold cursor-pointer transition ${active
                                     ? "bg-gradient-to-r from-pink-500 to-purple-600 text-white shadow"
                                     : "text-slate-300 hover:text-white"
-                            }`;
+                                }`;
                         });
                         for (const p of ["play", "shop", "social"]) {
                             document.getElementById(`home-panel-${p}`)?.classList.toggle("hidden", p !== target);
@@ -8660,1059 +8684,1062 @@
                 document.getElementById("btn-pvp-rematch").onclick = () => {
                     const pm = this.pvpPostMatch;
                     if (!pm || !pm.active) return;
-                            if (SaveManager.state.coins < 50) {
-                                this.showPopup("נדרשים 50 מטבעות לקרב חוזר!", "#f43f5e");
-                                return;
-                            }
-                            const btn = document.getElementById("btn-pvp-rematch");
-                            const statusEl = document.getElementById("pvp-rematch-status");
-                            if (!pm.isHuman) {
-                                if (btn) btn.disabled = true;
-                                if (statusEl) statusEl.textContent = `⚔️ ${pm.oppName} מוכן! מתחיל קרב חוזר...`;
-                                setTimeout(() => {
-                                    SaveManager.state.coins = Math.max(0, SaveManager.state.coins - 50);
-                                    SaveManager.save();
-                                    this.syncAllCurrencyDisplays(true);
-                                    this.startRun({
-                                        isPvP: true,
-                                        seed: Math.floor(Math.random() * 999999),
-                                        oppName: pm.oppName,
-                                        oppHeroId: pm.oppHeroId,
-                                        isHumanPeer: false
-                                    });
-                                }, 850);
-                                return;
-                            }
-                            if (pm.localReady) return;
-                            pm.localReady = true;
-                            btn.disabled = true;
-                            btn.textContent = "⏳ ממתין ליריב...";
-                            if (statusEl) {
-                                statusEl.textContent = pm.remoteReady
-                                    ? "⚔️ שניכם אישרתם! מתחיל קרב חוזר..."
-                                    : `⏳ אישרת קרב חוזר! ממתין ש-${pm.oppName} יאשר...`;
-                            }
-                            LivePvPBus.send("rematch_ready", {
-                                heroId: game.getHero().id,
-                                name: SaveManager.state.user.name,
-                                scores: this.sessionScores || {}
-                            });
-                            if (this._rematchBeaconTimer) clearInterval(this._rematchBeaconTimer);
-                            this._rematchBeaconTimer = setInterval(() => {
-                                if (!this.pvpPostMatch?.active || !this.pvpPostMatch?.localReady) {
-                                    clearInterval(this._rematchBeaconTimer);
-                                    this._rematchBeaconTimer = null;
-                                    return;
-                                }
-                                LivePvPBus.send("rematch_ready", {
-                                    heroId: game.getHero().id,
-                                    name: SaveManager.state.user.name
-                                });
-                            }, 1500);
-                            this.tryLaunchHumanRematch();
-                        };
-
-                        document.getElementById("btn-pvp-exit-menu").onclick = () => {
-                            this.exitPvPToMainMenu("🏠 חזרת למסך הראשי", true);
-                        };
-
-                        // Game Over Monetization Buttons
-                        document.getElementById("revive-btn").onclick = () => {
-                            CommercialSDK.showRewardedAd("הצלה והמשך", () => {
-                                document.getElementById("menu-overlay").classList.add("hidden");
-                                document.getElementById("hud-pause-btn").classList.remove("hidden");
-                                document.getElementById("hud-pause-btn").classList.add("flex");
-                                game.revivePlayer();
-                                this.syncTouchControlsVisibility();
-                            });
-                        };
-
-                        document.getElementById("double-coins-btn").onclick = () => {
-                            if (game.doubleCoinsClaimed) return;
-                            const bonus = game.lastFinalCoinsEarned || 0;
-                            CommercialSDK.showRewardedAd("הכפלת מטבעות x2", () => {
-                                game.doubleCoinsClaimed = true;
-                                SaveManager.state.coins += bonus;
-                                SaveManager.state.stats.totalCoins += bonus;
-                                SaveManager.save();
-                                SoundEngine.fanfare();
-                                document.getElementById("final-coins").textContent = `+${bonus * 2}`;
-                                document.getElementById("double-coins-btn").classList.add("hidden");
-                                this.refreshMenuHeroCard();
-                                this.updateHUD();
-                                this.showPopup(`💰 הוכפל! עוד +${bonus} מטבעות נוספו!`, "#4ade80");
-                            });
-                        };
-
-                        document.getElementById("share-score-btn").onclick = () => this.shareScoreCard();
-
-                        // Random Legendary Trial from Menu
-                        document.getElementById("btn-random-trial").onclick = () => {
-                            const lockedEpics = HERO_ROSTER.filter(h => !SaveManager.state.unlockedHeroes.includes(h.id) && h.price >= 1400);
-                            if (lockedEpics.length === 0) {
-                                this.showPopup("כל הגיבורים האגדיים כבר ברשותך! 👑", "#4ade80");
-                                return;
-                            }
-                            CommercialSDK.showRewardedAd("גיבור אגדי לניסיון", () => {
-                                const pick = lockedEpics[Math.floor(Math.random() * lockedEpics.length)];
-                                SaveManager.state.trialHeroId = pick.id;
-                                SaveManager.save();
-                                this.refreshMenuHeroCard();
-                                this.showPopup(`🔥 ${pick.name} מוכן לסיבוב הבא!`, "#facc15");
-                            });
-                        };
-
-                        // Auth
-                        document.getElementById("btn-google-login").onclick = () => {
-                            const inputName = prompt("הכנס כינוי שחקן (ללא צורך בשם אמיתי):", "HeroPlayer_IL");
-                            const cleanName = SecurityUtils.sanitizeName(inputName, "");
-                            if (cleanName) {
-                                SaveManager.state.user = { isGuest: false, name: cleanName, email: "", uid: "g_" + Date.now() };
-                                SaveManager.save();
-                                this.refreshAuthUI();
-                                this.showPopup(`ברוך הבא, ${cleanName}! ✅`, "#4ade80");
-                            }
-                        };
-                        document.getElementById("btn-guest-logout").onclick = () => {
-                            SaveManager.state.user = { isGuest: true, name: "שחקן אורח", email: "", uid: null };
+                    if (SaveManager.state.coins < 50) {
+                        this.showPopup("נדרשים 50 מטבעות לקרב חוזר!", "#f43f5e");
+                        return;
+                    }
+                    const btn = document.getElementById("btn-pvp-rematch");
+                    const statusEl = document.getElementById("pvp-rematch-status");
+                    if (!pm.isHuman) {
+                        if (btn) btn.disabled = true;
+                        if (statusEl) statusEl.textContent = `⚔️ ${pm.oppName} מוכן! מתחיל קרב חוזר...`;
+                        setTimeout(() => {
+                            SaveManager.state.coins = Math.max(0, SaveManager.state.coins - 50);
                             SaveManager.save();
-                            this.refreshAuthUI();
-                        };
-
-                        // Shop Events
-                        document.getElementById("btn-open-shop").onclick = () => this.openShop();
-                        document.getElementById("open-shop-quick").onclick = () => this.openShop();
-                        document.getElementById("close-shop-btn").onclick = () => document.getElementById("shop-modal").classList.add("hidden");
-                        document.getElementById("shop-search-input").oninput = e => {
-                            this.shopSearchQuery = e.target.value;
-                            this.renderShopGrid();
-                        };
-                        document.getElementById("btn-compare-hero").onclick = () => {
-                            this.compareActive = !this.compareActive;
-                            this.updateInspector(this.inspectedHeroId);
-                        };
-                        document.getElementById("inspector-toggle-view").onclick = () => {
-                            this.inspectorViewMode = (this.inspectorViewMode === "3D" || !this.inspectorScene) ? "2D" : "3D";
-                            this.updateInspector(this.inspectedHeroId);
-                        };
-                        document.getElementById("shop-mystery-box-btn").onclick = () => {
-                            const st = SaveManager.state;
-                            const lockedRegular = HERO_ROSTER.filter(h => !st.unlockedHeroes.includes(h.id) && !h.isMythic);
-                            if (lockedRegular.length === 0) {
-                                this.showPopup("יש לך כבר את כל 84 הגיבורים הרגילים! 👑", "#4ade80");
-                                return;
-                            }
-                            if (st.coins < 900) {
-                                this.showPopup("נדרשים 900 מטבעות לתיבת הפתעה!", "#f43f5e");
-                                return;
-                            }
-                            st.coins -= 900;
-                            const res = SaveManager.unlockRandomLockedHero(0, false);
-                            if (res.hero) {
-                                this.inspectedHeroId = res.hero.id;
-                                SoundEngine.fanfare();
-                                CommercialSDK.happyTime();
-                                DebugLogger.log("SHOP", `Mystery Box unlocked hero=${res.hero.id} (${res.hero.name})`);
-                                this.refreshMenuHeroCard();
-                                this.renderShopGrid();
-                                this.updateInspector(res.hero.id);
-                                this.showPopup(`🎉 תיבת הפתעה פתחה: ${res.hero.name} (${res.hero.heb || ""})!`, "#facc15");
-                            }
-                        };
-                        document.getElementById("shop-free-coins-btn").onclick = () => {
-                            CommercialSDK.showRewardedAd("+200 מטבעות", () => {
-                                SaveManager.state.coins += 200;
-                                SaveManager.save();
-                                this.refreshMenuHeroCard();
-                                this.renderShopGrid();
-                                this.showPopup("+200 מטבעות נוספו לחשבון!", "#facc15");
-                            });
-                        };
-
-                        // Upgrades Events
-                        document.getElementById("btn-open-upgrades").onclick = () => this.openUpgrades();
-                        document.getElementById("close-upgrades-btn").onclick = () => document.getElementById("upgrades-modal").classList.add("hidden");
-
-                        // Daily & Spin Wheel Events
-                        document.getElementById("btn-open-daily").onclick = () => this.openDailyModal();
-                        document.getElementById("close-daily-btn").onclick = () => document.getElementById("daily-modal").classList.add("hidden");
-                        document.getElementById("btn-spin-free").onclick = () => {
-                            const today = SaveManager.getTodayKey();
-                            if (SaveManager.state.daily.lastFreeSpinDate === today) return;
-                            this.spinWheel(() => {
-                                SaveManager.state.daily.lastFreeSpinDate = today;
-                                SaveManager.save();
-                            });
-                        };
-                        document.getElementById("btn-spin-ad").onclick = () => {
-                            if (this.wheelSpinning) return;
-                            CommercialSDK.showRewardedAd("גלגל המזל", () => this.spinWheel());
-                        };
-                        document.getElementById("btn-spin-gems").onclick = () => {
-                            if (this.wheelSpinning) return;
-                            if (SaveManager.state.gems < 15) {
-                                this.showPopup("נדרשים 15 יהלומים לסיבוב!", "#f43f5e");
-                                return;
-                            }
-                            this.spinWheel(() => {
-                                SaveManager.state.gems -= 15;
-                                SaveManager.save();
-                            });
-                        };
-
-                        // Missions & Battle Pass Events
-                        document.getElementById("btn-open-missions").onclick = () => this.openMissions("quests");
-                        document.getElementById("tab-btn-quests").onclick = () => this.openMissions("quests");
-                        document.getElementById("tab-btn-pass").onclick = () => this.openMissions("pass");
-                        document.getElementById("close-missions-btn").onclick = () => document.getElementById("missions-modal").classList.add("hidden");
-
-                        // VIP & Gem Store Events
-                        document.getElementById("btn-open-vip-top").onclick = () => this.openVipStore();
-                        document.getElementById("hud-gems-pill").onclick = () => {
-                            if (game.state === "MENU" || game.state === "GAMEOVER") this.openVipStore();
-                        };
-                        document.getElementById("close-vip-btn").onclick = () => document.getElementById("vip-modal").classList.add("hidden");
-
-                        document.querySelectorAll(".iap-buy-btn").forEach(btn => {
-                            btn.onclick = () => {
-                                const sku = btn.dataset.sku;
-                                CommercialSDK.purchaseSKU(sku, () => {
-                                    const st = SaveManager.state;
-                                    if (sku === "starter_vip") {
-                                        st.vip.starterBought = true;
-                                        st.vip.noAds = true;
-                                        st.vip.goldPass = true;
-                                        st.coins += 3000;
-                                        st.gems += 200;
-                                        SaveManager.unlockRandomLockedHero(1500);
-                                        this.showPopup("👑 חבילת ה-VIP הופעלה במלואה!", "#facc15");
-                                    } else if (sku === "vip_monthly") {
-                                        st.vip.monthlyClub = true;
-                                        st.vip.noAds = true;
-                                        st.vip.goldPass = true;
-                                        st.coins += 1000;
-                                        st.gems += 350;
-                                        this.showPopup("🌟 מועדון VIP חודשי הופעל (+350💎 +1000🪙)!", "#38bdf8");
-                                    } else if (sku === "gems_80") {
-                                        const mult = st.vip.firstPurchaseDone ? 1 : 2;
-                                        st.vip.firstPurchaseDone = true;
-                                        st.gems += 80 * mult;
-                                        this.showPopup(`💎 +${80 * mult} יהלומים נוספו${mult === 2 ? " (בונוס x2!)" : ""}!`, "#e879f9");
-                                    } else if (sku === "gems_300") {
-                                        const mult = st.vip.firstPurchaseDone ? 1 : 2;
-                                        st.vip.firstPurchaseDone = true;
-                                        st.gems += 300 * mult;
-                                        this.showPopup(`💎 +${300 * mult} יהלומים נוספו${mult === 2 ? " (בונוס x2!)" : ""}!`, "#e879f9");
-                                    } else if (sku === "no_ads") {
-                                        st.vip.noAds = true;
-                                        st.gems += 50;
-                                        this.showPopup("🚫 פרסומות מעבר הוסרו + 50 יהלומים!", "#38bdf8");
-                                    }
-                                    SaveManager.save();
-                                    this.refreshMenuHeroCard();
-                                    this.updateHUD();
-                                    this.openVipStore();
-                                });
-                            };
-                        });
-
-                        document.getElementById("btn-gem-to-coins").onclick = () => {
-                            const st = SaveManager.state;
-                            if (st.gems < 40) { this.showPopup("אין מספיק יהלומים (40 💎)", "#f43f5e"); return; }
-                            st.gems -= 40;
-                            st.coins += 1200;
-                            SaveManager.save();
-                            SoundEngine.coin();
-                            this.refreshMenuHeroCard();
-                            this.openVipStore();
-                            this.showPopup("+1,200 מטבעות נוספו לבנק!", "#facc15");
-                        };
-
-                        document.getElementById("btn-gem-to-boosts").onclick = () => {
-                            const st = SaveManager.state;
-                            if (st.gems < 25) { this.showPopup("אין מספיק יהלומים (25 💎)", "#f43f5e"); return; }
-                            st.gems -= 25;
-                            st.headstarts += 5;
-                            SaveManager.save();
-                            SoundEngine.powerup();
-                            this.refreshMenuHeroCard();
-                            this.openVipStore();
-                            this.showPopup("+5 זינוקים נוספו לבנק!", "#38bdf8");
-                        };
-
-                        document.getElementById("btn-ad-free-gems").onclick = () => {
-                            CommercialSDK.showRewardedAd("15 יהלומים חינם", () => {
-                                SaveManager.state.gems += 15;
-                                SaveManager.save();
-                                SoundEngine.fanfare();
-                                this.refreshMenuHeroCard();
-                                this.openVipStore();
-                                this.syncAllCurrencyDisplays(true);
-                                this.showPopup("💎 +15 יהלומים נוספו לחשבון!", "#facc15");
-                            });
-                        };
-
-                        document.getElementById("close-parity-btn").onclick = () => {
-                            document.getElementById("parity-modal")?.classList.add("hidden");
-                        };
-
-                        const cancelQuickMatch = () => {
-                            if (this.quickMatchTimer) { clearInterval(this.quickMatchTimer); this.quickMatchTimer = null; }
-                            this.quickMatchSearching = false;
-                            const qBtn = document.getElementById("btn-quick-match");
-                            if (qBtn) qBtn.textContent = "⚡ קרב מהיר אונליין (חיפוש יריב 10 שנ')";
-                        };
-
-                        const resetRoomUI = () => {
-                            cancelQuickMatch();
-                            LivePvPBus.closeRoom();
-                            this.roomRoster = [];
-                            document.getElementById("room-active-area").classList.add("hidden");
-                            document.getElementById("room-create-area").classList.remove("hidden");
-                            document.getElementById("btn-start-room-match")?.classList.add("hidden");
-                            const fb = document.getElementById("join-room-feedback");
-                            if (fb) fb.classList.add("hidden");
-                            const joinBtn = document.getElementById("btn-join-room");
-                            if (joinBtn) {
-                                joinBtn.disabled = false;
-                                joinBtn.textContent = "הצטרף לחדר";
-                            }
-                        };
-
-                        const pvpNameInput = document.getElementById("pvp-name-input");
-                        if (pvpNameInput) {
-                            pvpNameInput.value = SaveManager.state.user.name === "שחקן אורח" ? "" : SaveManager.state.user.name;
-                            pvpNameInput.oninput = (e) => {
-                                const cleaned = SecurityUtils.sanitizeName(e.target.value, "שחקן אורח");
-                                SaveManager.state.user.name = cleaned;
-                                SaveManager.save();
-                                this.refreshAuthUI();
-                                if (Array.isArray(this.roomRoster)) {
-                                    const me = this.roomRoster.find(p => p.id === LivePvPBus.peerId);
-                                    if (me) {
-                                        me.name = cleaned;
-                                        if (LivePvPBus.isHost) LivePvPBus.send("room_roster", { players: this.roomRoster });
-                                        this.renderRoomLobbyRoster();
-                                    }
-                                }
-                            };
-                        }
-
-                        document.getElementById("btn-open-pvp").onclick = () => {
-                            if (pvpNameInput) {
-                                pvpNameInput.value = SaveManager.state.user.name === "שחקן אורח" ? "" : SaveManager.state.user.name;
-                            }
-                            if (!LivePvPBus.roomCode) resetRoomUI();
-                            const lowCoins = SaveManager.state.coins < 50;
-                            document.getElementById("btn-pvp-free-ticket").classList.toggle("hidden", !lowCoins);
-                            document.getElementById("pvp-modal").classList.remove("hidden");
-                        };
-                        document.getElementById("close-pvp-btn").onclick = () => {
-                            cancelQuickMatch();
-                            document.getElementById("pvp-modal").classList.add("hidden");
-                        };
-                        document.getElementById("btn-cancel-room").onclick = () => {
-                            resetRoomUI();
-                            this.showPopup("החדר הפרטי נסגר (לא חויבת במטבעות)", "#94a3b8");
-                        };
-
-                        document.getElementById("btn-pvp-free-ticket").onclick = () => {
-                            CommercialSDK.showRewardedAd("כרטיס 1v1", () => {
-                                SaveManager.state.coins += 50;
-                                SaveManager.save();
-                                this.refreshMenuHeroCard();
-                                this.syncAllCurrencyDisplays(true);
-                                document.getElementById("btn-pvp-free-ticket").classList.add("hidden");
-                                this.showPopup("+50 🪙 כרטיס כניסה התקבל!", "#facc15");
-                            });
-                        };
-
-                        const launchPvPBattle = (seed, oppName, isHumanPeer = false) => {
-                            if (SaveManager.state.coins < 50) {
-                                this.showPopup("נדרשים 50 מטבעות לכניסה לקרב!", "#f43f5e");
-                                return;
-                            }
-                            SaveManager.state.coins -= 50;
-                            SaveManager.save();
-                            this.refreshMenuHeroCard();
                             this.syncAllCurrencyDisplays(true);
-                            this.startRun({ isPvP: true, seed, oppName, isHumanPeer });
-                        };
-
-                        document.getElementById("btn-quick-match").onclick = () => {
-                            const btn = document.getElementById("btn-quick-match");
-                            if (this.quickMatchSearching) {
-                                cancelQuickMatch();
-                                this.showPopup("חיפוש היריב בוטל", "#94a3b8");
-                                return;
-                            }
-                            if (SaveManager.state.coins < 50) {
-                                this.showPopup("נדרשים 50 מטבעות לכניסה!", "#f43f5e");
-                                return;
-                            }
-                            resetRoomUI();
-                            this.quickMatchSearching = true;
-                            let secondsLeft = 10;
-                            const seekSeed = Math.floor(Math.random() * 899999) + 100000;
-                            btn.textContent = `🔍 מחפש יריבים אונליין... (${secondsLeft}s) [לחץ לביטול]`;
-                            LivePvPBus.send("quick_seek", { name: SaveManager.state.user.name, heroId: game.getHero().id, seed: seekSeed });
-
-                            this.quickMatchTimer = setInterval(() => {
-                                secondsLeft--;
-                                if (!this.quickMatchSearching) {
-                                    cancelQuickMatch();
-                                    return;
-                                }
-                                if (secondsLeft > 0) {
-                                    btn.textContent = `🔍 מחפש יריבים אונליין... (${secondsLeft}s) [לחץ לביטול]`;
-                                    LivePvPBus.send("quick_seek", { name: SaveManager.state.user.name, heroId: game.getHero().id, seed: seekSeed });
-                                } else {
-                                    cancelQuickMatch();
-                                    launchPvPBattle(Math.floor(Math.random() * 999999), "ShadowRival_IL", false);
-                                }
-                            }, 1000);
-                        };
-
-                        // PRIVATE ROOM HOST (Up to 5 Friends!): Host chooses when to start!
-                        document.getElementById("btn-create-room").onclick = () => {
-                            if (SaveManager.state.coins < 50) {
-                                this.showPopup("נדרשים 50 מטבעות כדי לפתוח חדר קרב!", "#f43f5e");
-                                return;
-                            }
-                            cancelQuickMatch();
-                            this.sessionScores = {};
-                            const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-                            let code = "";
-                            for (let i = 0; i < 4; i++) code += chars[Math.floor(Math.random() * chars.length)];
-
-                            this.roomRoster = [{ id: LivePvPBus.peerId, name: SaveManager.state.user.name, heroId: game.getHero().id, isHost: true }];
-                            document.getElementById("room-code-display").textContent = code;
-                            document.getElementById("room-create-area").classList.add("hidden");
-                            document.getElementById("room-active-area").classList.remove("hidden");
-
-                            LivePvPBus.hostRoom(code, () => {
-                                this.renderRoomLobbyRoster();
+                            this.startRun({
+                                isPvP: true,
+                                seed: Math.floor(Math.random() * 999999),
+                                oppName: pm.oppName,
+                                oppHeroId: pm.oppHeroId,
+                                isHumanPeer: false
                             });
-                            this.renderRoomLobbyRoster();
-
-                            document.getElementById("btn-start-room-match").onclick = () => {
-                                if (!LivePvPBus.isHost || !this.roomRoster || this.roomRoster.length < 2) return;
-                                const seed = Math.floor(Math.random() * 899999) + 100000;
-                                LivePvPBus.send("match_start", {
-                                    seed,
-                                    hostName: SaveManager.state.user.name,
-                                    hostHero: game.getHero().id,
-                                    players: this.roomRoster
-                                });
-                                SaveManager.state.coins = Math.max(0, SaveManager.state.coins - 50);
-                                SaveManager.save();
-                                this.syncAllCurrencyDisplays(true);
-                                this.startRun({
-                                    isPvP: true,
-                                    seed,
-                                    oppName: this.roomRoster[1]?.name || "חבר",
-                                    oppHeroId: this.roomRoster[1]?.heroId || "bubble_djinn",
-                                    isHumanPeer: true,
-                                    peers: this.roomRoster
-                                });
-                            };
-
-                            document.getElementById("btn-copy-code").onclick = () => {
-                                navigator.clipboard?.writeText(code);
-                                this.showPopup("📋 הקוד הועתק! שלח לחברים", "#38bdf8");
-                            };
-                            document.getElementById("btn-whatsapp-share").onclick = () => {
-                                let inviteUrl = "";
-                                try {
-                                    if (window.location.protocol.startsWith("http")) {
-                                        const u = new URL(window.location.href);
-                                        u.searchParams.set("room", code);
-                                        inviteUrl = u.toString();
-                                    }
-                                } catch (e) { }
-                                const shareText = `בואו לקרב חברים (עד 5 שחקנים) ב-Hero Tower Climb! ⚔️🦸\nקוד החדר שלי: ${code}${inviteUrl ? "\nכניסה ישירה לחדר: " + inviteUrl : ""}`;
-                                // Native mobile share sheet keeps the browser tab & WebRTC room alive!
-                                if (navigator.share) {
-                                    navigator.share({ title: "Hero Tower Climb – הזמנה לחדר", text: shareText, url: inviteUrl || undefined }).catch(() => { });
-                                } else {
-                                    window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(shareText)}`, "_blank", "noopener,noreferrer");
-                                }
-                            };
-                        };
-
-                        // PRIVATE ROOM JOIN: Connects ONLY to an active friend's room — NEVER spawns a bot!
-                        document.getElementById("btn-join-room").onclick = () => {
-                            const code = document.getElementById("join-room-input").value.trim().toUpperCase();
-                            const fb = document.getElementById("join-room-feedback");
-                            fb.classList.add("hidden");
-
-                            if (code.length < 4) {
-                                fb.textContent = "⚠️ אנא הזן קוד חדר בן 4 תווים.";
-                                fb.classList.remove("hidden");
-                                return;
-                            }
-                            if (SaveManager.state.coins < 50) {
-                                this.showPopup("נדרשים 50 מטבעות להצטרפות!", "#f43f5e");
-                                return;
-                            }
-
-                            const joinBtn = document.getElementById("btn-join-room");
-                            joinBtn.disabled = true;
-                            joinBtn.textContent = "מתחבר...";
-
-                            LivePvPBus.joinRoom(
-                                code,
-                                { guestName: SaveManager.state.user.name, guestHero: game.getHero().id },
-                                (ok) => {
-                                    joinBtn.disabled = false;
-                                    joinBtn.textContent = "הצטרף לחבר";
-                                    if (!ok && !LivePvPBus.isLivePeer) {
-                                        fb.textContent = `❌ לא נמצא חדר פעיל עם הקוד ${code}. ודא שהחבר פתח חדר וממתין!`;
-                                        fb.classList.remove("hidden");
-                                        SoundEngine.disruption();
-                                    }
-                                }
-                            );
-                        };
-
-                        // Settings Modal & Controls
-                        const refreshSettingsUI = () => {
-                            const s = SaveManager.state.settings;
-                            const spd = s.runSpeedPct || 75;
-                            const spSlider = document.getElementById("speed-slider");
-                            const spLbl = document.getElementById("speed-val-label");
-                            if (spSlider) spSlider.value = spd;
-                            if (spLbl) spLbl.textContent = `${spd}%`;
-
-                            const vol = Math.round((s.volume ?? 0.7) * 100);
-                            const volSlider = document.getElementById("vol-slider");
-                            const volLbl = document.getElementById("vol-val-label");
-                            if (volSlider) volSlider.value = vol;
-                            if (volLbl) volLbl.textContent = `${vol}%`;
-
-                            const mus = Math.round((s.musicVolume ?? 0.42) * 100);
-                            const musSlider = document.getElementById("music-slider");
-                            const musLbl = document.getElementById("music-val-label");
-                            if (musSlider) musSlider.value = mus;
-                            if (musLbl) musLbl.textContent = `${mus}%`;
-
-                            document.querySelectorAll(".quality-btn").forEach(qb => {
-                                const active = qb.dataset.q === (s.quality3D || "medium");
-                                qb.className = `quality-btn py-1.5 rounded-lg text-xs font-bold border cursor-pointer ${active ? "bg-cyan-500 text-slate-950 border-cyan-300" : "bg-slate-800 text-slate-300 border-slate-700"
-                                    }`;
-                            });
-
-                            const tBtn = document.getElementById("toggle-touch-btn");
-                            if (tBtn) {
-                                const tm = this.forceTouchState || "auto";
-                                tBtn.textContent = tm === "on" ? "תמיד פעיל" : (tm === "off" ? "כבוי" : "אוטומטי");
-                            }
-                            this.applyHandSwapVisuals();
-
-                            const gBtn = document.getElementById("toggle-ghost-btn");
-                            if (gBtn) {
-                                const on = s.showGhost !== false;
-                                gBtn.textContent = on ? "פעיל" : "כבוי";
-                            }
-                        };
-
-                        const openSettingsModal = () => {
-                            this.lastModalTrigger = document.activeElement;
-                            if (game.state === "PLAYING" && !game.isPvP) game.state = "PAUSED";
-                            refreshSettingsUI();
-                            document.getElementById("settings-modal")?.classList.remove("hidden");
-                            try { if (window.history?.pushState) window.history.pushState({ modal: "settings" }, ""); } catch (e) { }
-                            document.getElementById("close-settings-btn")?.focus();
-                        };
-                        const closeSettingsModal = () => {
-                            SaveManager.save();
-                            document.getElementById("settings-modal")?.classList.add("hidden");
-                            if (game.state === "PAUSED" && document.getElementById("pause-overlay")?.classList.contains("hidden")) {
-                                game.state = "PLAYING";
-                            }
-                            this.lastModalTrigger?.focus?.();
-                        };
-
-                        document.getElementById("hud-settings-btn").onclick = openSettingsModal;
-                        document.getElementById("close-settings-btn").onclick = closeSettingsModal;
-                        document.getElementById("save-settings-btn").onclick = closeSettingsModal;
-
-                        document.getElementById("speed-slider").oninput = e => {
-                            const v = Number(e.target.value) || 75;
-                            SaveManager.state.settings.runSpeedPct = v;
-                            document.getElementById("speed-val-label").textContent = `${v}%`;
-                            SaveManager.save();
-                        };
-                        document.querySelectorAll(".speed-preset").forEach(btn => {
-                            btn.onclick = () => {
-                                const v = Number(btn.dataset.speed) || 75;
-                                SaveManager.state.settings.runSpeedPct = v;
-                                SaveManager.save();
-                                refreshSettingsUI();
-                            };
-                        });
-                        document.getElementById("vol-slider").oninput = e => {
-                            const v = Number(e.target.value);
-                            SaveManager.state.settings.volume = v / 100;
-                            document.getElementById("vol-val-label").textContent = `${v}%`;
-                            SaveManager.save();
-                        };
-                        document.getElementById("music-slider").oninput = e => {
-                            const v = Number(e.target.value);
-                            SaveManager.state.settings.musicVolume = v / 100;
-                            document.getElementById("music-val-label").textContent = `${v}%`;
-                            SaveManager.save();
-                        };
-                        document.querySelectorAll(".quality-btn").forEach(btn => {
-                            btn.onclick = () => {
-                                const q = btn.dataset.q || "medium";
-                                SaveManager.state.settings.quality3D = q;
-                                SaveManager.save();
-                                if (typeof renderer3D !== "undefined" && renderer3D) renderer3D.applyQuality(q);
-                                refreshSettingsUI();
-                            };
-                        });
-                        document.getElementById("toggle-touch-btn").onclick = () => {
-                            const cur = this.forceTouchState || "auto";
-                            this.forceTouchState = cur === "auto" ? "on" : (cur === "on" ? "off" : "auto");
-                            this.syncTouchControlsVisibility();
-                            refreshSettingsUI();
-                        };
-                        document.getElementById("swap-hands-btn").onclick = () => {
-                            SaveManager.state.settings.swapHands = !SaveManager.state.settings.swapHands;
-                            SaveManager.save();
-                            this.applyHandSwapVisuals();
-                        };
-                        document.getElementById("toggle-ghost-btn").onclick = () => {
-                            SaveManager.state.settings.showGhost = SaveManager.state.settings.showGhost === false;
-                            SaveManager.save();
-                            refreshSettingsUI();
-                        };
-                        document.getElementById("btn-copy-logs").onclick = () => {
-                            const txt = DebugLogger.buildReport();
-                            navigator.clipboard?.writeText(txt);
-                            this.showPopup("📋 דוח הלוגים הועתק!", "#38bdf8");
-                        };
-                        document.getElementById("btn-download-logs").onclick = () => {
-                            const txt = DebugLogger.buildReport();
-                            const blob = new Blob([txt], { type: "text/plain" });
-                            const a = document.createElement("a");
-                            a.href = URL.createObjectURL(blob);
-                            a.download = `hero-tower-logs-${Date.now()}.txt`;
-                            a.click();
-                        };
-
-                        // Accessibility Modal & Controls (Focus Return, ARIA Tabs, Privacy & Save Export/Import/Erase)
-                        const openA11yModal = () => {
-                            this.lastModalTrigger = document.activeElement;
-                            if (game.state === "PLAYING" && !game.isPvP) game.state = "PAUSED";
-                            document.getElementById("settings-modal")?.classList.add("hidden");
-                            this.refreshA11yUI();
-                            document.getElementById("accessibility-modal")?.classList.remove("hidden");
-                            try { if (window.history?.pushState) window.history.pushState({ modal: "a11y" }, ""); } catch (e) { }
-                            document.getElementById("close-a11y-btn")?.focus();
-                        };
-                        document.getElementById("hud-a11y-btn").onclick = openA11yModal;
-                        document.getElementById("btn-open-a11y-from-settings").onclick = openA11yModal;
-                        document.getElementById("close-a11y-btn").onclick = () => {
-                            A11yManager.rebindingAction = null;
-                            document.getElementById("accessibility-modal").classList.add("hidden");
-                            if (game.state === "PAUSED" && document.getElementById("pause-overlay").classList.contains("hidden")) {
-                                game.state = "PLAYING";
-                            }
-                            this.lastModalTrigger?.focus?.();
-                        };
-                        document.querySelectorAll(".a11y-tab-btn").forEach(tab => {
-                            tab.onclick = () => {
-                                const target = tab.dataset.a11yTab;
-                                document.querySelectorAll(".a11y-tab-btn").forEach(t => {
-                                    const active = t.dataset.a11yTab === target;
-                                    t.setAttribute?.("aria-selected", active ? "true" : "false");
-                                    t.className = `a11y-tab-btn px-2.5 py-1.5 rounded-lg text-xs font-extrabold cursor-pointer shrink-0 ${active ? "bg-amber-400 text-slate-950" : "bg-slate-800 text-slate-200"
-                                        }`;
-                                });
-                                for (const p of ["motor", "sensory", "help", "statement", "privacy"]) {
-                                    document.getElementById(`a11y-panel-${p}`)?.classList.toggle("hidden", p !== target);
-                                }
-                            };
-                        });
-                        const opacSlider = document.getElementById("a11y-opacity-slider");
-                        if (opacSlider) {
-                            const initOp = Math.round((SaveManager.state.a11y.controlsOpacity ?? 0.92) * 100);
-                            opacSlider.value = initOp;
-                            const opLbl = document.getElementById("a11y-opacity-lbl");
-                            if (opLbl) opLbl.textContent = `${initOp}%`;
-                            opacSlider.oninput = e => {
-                                const v = Number(e.target.value);
-                                SaveManager.state.a11y.controlsOpacity = v / 100;
-                                SaveManager.save();
-                                if (opLbl) opLbl.textContent = `${v}%`;
-                                const tc = document.getElementById("touch-controls");
-                                if (tc) tc.style.opacity = String(v / 100);
-                            };
+                        }, 850);
+                        return;
+                    }
+                    if (pm.localReady) return;
+                    pm.localReady = true;
+                    btn.disabled = true;
+                    btn.textContent = "⏳ ממתין ליריב...";
+                    if (statusEl) {
+                        statusEl.textContent = pm.remoteReady
+                            ? "⚔️ שניכם אישרתם! מתחיל קרב חוזר..."
+                            : `⏳ אישרת קרב חוזר! ממתין ש-${pm.oppName} יאשר...`;
+                    }
+                    LivePvPBus.send("rematch_ready", {
+                        heroId: game.getHero().id,
+                        name: SaveManager.state.user.name,
+                        scores: this.sessionScores || {}
+                    });
+                    if (this._rematchBeaconTimer) clearInterval(this._rematchBeaconTimer);
+                    this._rematchBeaconTimer = setInterval(() => {
+                        if (!this.pvpPostMatch?.active || !this.pvpPostMatch?.localReady) {
+                            clearInterval(this._rematchBeaconTimer);
+                            this._rematchBeaconTimer = null;
+                            return;
                         }
-                        document.getElementById("btn-export-save").onclick = () => {
-                            const data = SaveManager.exportSaveString();
-                            const blob = new Blob([data], { type: "application/json;charset=utf-8" });
-                            const url = URL.createObjectURL(blob);
-                            const a = document.createElement("a");
-                            a.href = url;
-                            a.download = `hero-tower-save-${Date.now()}.json`;
-                            a.click();
-                            setTimeout(() => URL.revokeObjectURL(url), 1000);
-                            this.showPopup("📤 גיבוי השמירה ירד בהצלחה!", "#38bdf8");
-                        };
-                        document.getElementById("btn-import-save").onclick = () => {
-                            const raw = prompt("הדבק כאן את תוכן קובץ הגיבוי (JSON):");
-                            if (!raw) return;
-                            try {
-                                SaveManager.importSaveString(raw);
-                                A11yManager.applyVisualSettings();
-                                this.refreshMenuHeroCard();
-                                this.updateHUD();
-                                this.refreshA11yUI();
-                                this.showPopup("📥 השמירה שוחזרה בהצלחה!", "#4ade80");
-                            } catch (e) {
-                                this.showPopup("❌ קובץ גיבוי לא תקין!", "#f43f5e");
+                        LivePvPBus.send("rematch_ready", {
+                            heroId: game.getHero().id,
+                            name: SaveManager.state.user.name
+                        });
+                    }, 1500);
+                    this.tryLaunchHumanRematch();
+                };
+
+                document.getElementById("btn-pvp-exit-menu").onclick = () => {
+                    this.exitPvPToMainMenu("🏠 חזרת למסך הראשי", true);
+                };
+
+                // Game Over Monetization Buttons
+                document.getElementById("revive-btn").onclick = () => {
+                    CommercialSDK.showRewardedAd("הצלה והמשך", () => {
+                        document.getElementById("menu-overlay").classList.add("hidden");
+                        document.getElementById("hud-pause-btn").classList.remove("hidden");
+                        document.getElementById("hud-pause-btn").classList.add("flex");
+                        game.revivePlayer();
+                        this.syncTouchControlsVisibility();
+                    });
+                };
+
+                document.getElementById("double-coins-btn").onclick = () => {
+                    if (game.doubleCoinsClaimed) return;
+                    const bonus = game.lastFinalCoinsEarned || 0;
+                    CommercialSDK.showRewardedAd("הכפלת מטבעות x2", () => {
+                        game.doubleCoinsClaimed = true;
+                        SaveManager.state.coins += bonus;
+                        SaveManager.state.stats.totalCoins += bonus;
+                        SaveManager.save();
+                        SoundEngine.fanfare();
+                        document.getElementById("final-coins").textContent = `+${bonus * 2}`;
+                        document.getElementById("double-coins-btn").classList.add("hidden");
+                        this.refreshMenuHeroCard();
+                        this.updateHUD();
+                        this.showPopup(`💰 הוכפל! עוד +${bonus} מטבעות נוספו!`, "#4ade80");
+                    });
+                };
+
+                document.getElementById("share-score-btn").onclick = () => this.shareScoreCard();
+
+                // Random Legendary Trial from Menu
+                document.getElementById("btn-random-trial").onclick = () => {
+                    const lockedEpics = HERO_ROSTER.filter(h => !SaveManager.state.unlockedHeroes.includes(h.id) && h.price >= 1400);
+                    if (lockedEpics.length === 0) {
+                        this.showPopup("כל הגיבורים האגדיים כבר ברשותך! 👑", "#4ade80");
+                        return;
+                    }
+                    CommercialSDK.showRewardedAd("גיבור אגדי לניסיון", () => {
+                        const pick = lockedEpics[Math.floor(Math.random() * lockedEpics.length)];
+                        SaveManager.state.trialHeroId = pick.id;
+                        SaveManager.save();
+                        this.refreshMenuHeroCard();
+                        this.showPopup(`🔥 ${pick.name} מוכן לסיבוב הבא!`, "#facc15");
+                    });
+                };
+
+                // Auth
+                document.getElementById("btn-google-login").onclick = () => {
+                    const inputName = prompt("הכנס כינוי שחקן (ללא צורך בשם אמיתי):", "HeroPlayer_IL");
+                    const cleanName = SecurityUtils.sanitizeName(inputName, "");
+                    if (cleanName) {
+                        SaveManager.state.user = { isGuest: false, name: cleanName, email: "", uid: "g_" + Date.now() };
+                        SaveManager.save();
+                        this.refreshAuthUI();
+                        this.showPopup(`ברוך הבא, ${cleanName}! ✅`, "#4ade80");
+                    }
+                };
+                document.getElementById("btn-guest-logout").onclick = () => {
+                    SaveManager.state.user = { isGuest: true, name: "שחקן אורח", email: "", uid: null };
+                    SaveManager.save();
+                    this.refreshAuthUI();
+                };
+
+                // Shop Events
+                document.getElementById("btn-open-shop").onclick = () => this.openShop();
+                document.getElementById("open-shop-quick").onclick = () => this.openShop();
+                document.getElementById("close-shop-btn").onclick = () => document.getElementById("shop-modal").classList.add("hidden");
+                document.getElementById("shop-search-input").oninput = e => {
+                    this.shopSearchQuery = e.target.value;
+                    this.renderShopGrid();
+                };
+                document.getElementById("btn-compare-hero").onclick = () => {
+                    this.compareActive = !this.compareActive;
+                    this.updateInspector(this.inspectedHeroId);
+                };
+                document.getElementById("inspector-toggle-view").onclick = () => {
+                    this.inspectorViewMode = (this.inspectorViewMode === "3D" || !this.inspectorScene) ? "2D" : "3D";
+                    this.updateInspector(this.inspectedHeroId);
+                };
+                document.getElementById("shop-mystery-box-btn").onclick = () => {
+                    const st = SaveManager.state;
+                    const lockedRegular = HERO_ROSTER.filter(h => !st.unlockedHeroes.includes(h.id) && !h.isMythic);
+                    if (lockedRegular.length === 0) {
+                        this.showPopup("יש לך כבר את כל 84 הגיבורים הרגילים! 👑", "#4ade80");
+                        return;
+                    }
+                    if (st.coins < 900) {
+                        this.showPopup("נדרשים 900 מטבעות לתיבת הפתעה!", "#f43f5e");
+                        return;
+                    }
+                    st.coins -= 900;
+                    const res = SaveManager.unlockRandomLockedHero(0, false);
+                    if (res.hero) {
+                        this.inspectedHeroId = res.hero.id;
+                        SoundEngine.fanfare();
+                        CommercialSDK.happyTime();
+                        DebugLogger.log("SHOP", `Mystery Box unlocked hero=${res.hero.id} (${res.hero.name})`);
+                        this.refreshMenuHeroCard();
+                        this.renderShopGrid();
+                        this.updateInspector(res.hero.id);
+                        this.showPopup(`🎉 תיבת הפתעה פתחה: ${res.hero.name} (${res.hero.heb || ""})!`, "#facc15");
+                    }
+                };
+                document.getElementById("shop-free-coins-btn").onclick = () => {
+                    CommercialSDK.showRewardedAd("+200 מטבעות", () => {
+                        SaveManager.state.coins += 200;
+                        SaveManager.save();
+                        this.refreshMenuHeroCard();
+                        this.renderShopGrid();
+                        this.showPopup("+200 מטבעות נוספו לחשבון!", "#facc15");
+                    });
+                };
+
+                // Upgrades Events
+                document.getElementById("btn-open-upgrades").onclick = () => this.openUpgrades();
+                document.getElementById("close-upgrades-btn").onclick = () => document.getElementById("upgrades-modal").classList.add("hidden");
+
+                // Daily & Spin Wheel Events
+                document.getElementById("btn-open-daily").onclick = () => this.openDailyModal();
+                document.getElementById("close-daily-btn").onclick = () => document.getElementById("daily-modal").classList.add("hidden");
+                document.getElementById("btn-spin-free").onclick = () => {
+                    const today = SaveManager.getTodayKey();
+                    if (SaveManager.state.daily.lastFreeSpinDate === today) return;
+                    this.spinWheel(() => {
+                        SaveManager.state.daily.lastFreeSpinDate = today;
+                        SaveManager.save();
+                    });
+                };
+                document.getElementById("btn-spin-ad").onclick = () => {
+                    if (this.wheelSpinning) return;
+                    CommercialSDK.showRewardedAd("גלגל המזל", () => this.spinWheel());
+                };
+                document.getElementById("btn-spin-gems").onclick = () => {
+                    if (this.wheelSpinning) return;
+                    if (SaveManager.state.gems < 15) {
+                        this.showPopup("נדרשים 15 יהלומים לסיבוב!", "#f43f5e");
+                        return;
+                    }
+                    this.spinWheel(() => {
+                        SaveManager.state.gems -= 15;
+                        SaveManager.save();
+                    });
+                };
+
+                // Missions & Battle Pass Events
+                document.getElementById("btn-open-missions").onclick = () => this.openMissions("quests");
+                document.getElementById("tab-btn-quests").onclick = () => this.openMissions("quests");
+                document.getElementById("tab-btn-pass").onclick = () => this.openMissions("pass");
+                document.getElementById("close-missions-btn").onclick = () => document.getElementById("missions-modal").classList.add("hidden");
+
+                // VIP & Gem Store Events
+                document.getElementById("btn-open-vip-top").onclick = () => this.openVipStore();
+                document.getElementById("hud-gems-pill").onclick = () => {
+                    if (game.state === "MENU" || game.state === "GAMEOVER") this.openVipStore();
+                };
+                document.getElementById("close-vip-btn").onclick = () => document.getElementById("vip-modal").classList.add("hidden");
+
+                document.querySelectorAll(".iap-buy-btn").forEach(btn => {
+                    btn.onclick = () => {
+                        const sku = btn.dataset.sku;
+                        CommercialSDK.purchaseSKU(sku, () => {
+                            const st = SaveManager.state;
+                            if (sku === "starter_vip") {
+                                st.vip.starterBought = true;
+                                st.vip.noAds = true;
+                                st.vip.goldPass = true;
+                                st.coins += 3000;
+                                st.gems += 200;
+                                SaveManager.unlockRandomLockedHero(1500);
+                                this.showPopup("👑 חבילת ה-VIP הופעלה במלואה!", "#facc15");
+                            } else if (sku === "vip_monthly") {
+                                st.vip.monthlyClub = true;
+                                st.vip.noAds = true;
+                                st.vip.goldPass = true;
+                                st.coins += 1000;
+                                st.gems += 350;
+                                this.showPopup("🌟 מועדון VIP חודשי הופעל (+350💎 +1000🪙)!", "#38bdf8");
+                            } else if (sku === "gems_80") {
+                                const mult = st.vip.firstPurchaseDone ? 1 : 2;
+                                st.vip.firstPurchaseDone = true;
+                                st.gems += 80 * mult;
+                                this.showPopup(`💎 +${80 * mult} יהלומים נוספו${mult === 2 ? " (בונוס x2!)" : ""}!`, "#e879f9");
+                            } else if (sku === "gems_300") {
+                                const mult = st.vip.firstPurchaseDone ? 1 : 2;
+                                st.vip.firstPurchaseDone = true;
+                                st.gems += 300 * mult;
+                                this.showPopup(`💎 +${300 * mult} יהלומים נוספו${mult === 2 ? " (בונוס x2!)" : ""}!`, "#e879f9");
+                            } else if (sku === "no_ads") {
+                                st.vip.noAds = true;
+                                st.gems += 50;
+                                this.showPopup("🚫 פרסומות מעבר הוסרו + 50 יהלומים!", "#38bdf8");
                             }
-                        };
-                        document.getElementById("btn-erase-all-data").onclick = () => {
-                            if (typeof confirm === "function" && !confirm("האם אתה בטוח שברצונך למחוק את כל הנתונים והגיבורים לצמיתות?")) return;
-                            SaveManager.eraseAllData();
-                            this.showPopup("🗑️ כל הנתונים נמחקו", "#f43f5e");
-                            if (typeof location !== "undefined" && location.reload) setTimeout(() => location.reload(), 500);
-                        };
-                        const bindA11yToggle = (id, key) => {
-                            const el = document.getElementById(id);
-                            if (!el) return;
-                            el.onclick = () => {
-                                SaveManager.state.a11y[key] = !SaveManager.state.a11y[key];
-                                SaveManager.save();
-                                A11yManager.applyVisualSettings();
-                                this.refreshA11yUI();
-                            };
-                        };
-                        bindA11yToggle("a11y-toggle-autojump", "autoJump");
-                        bindA11yToggle("a11y-toggle-nofall", "noFallAssist");
-                        bindA11yToggle("a11y-toggle-tapmove", "tapMoveMode");
-                        bindA11yToggle("a11y-toggle-onehanded", "oneHanded");
-                        bindA11yToggle("a11y-toggle-tts", "ttsEnabled");
-                        bindA11yToggle("a11y-toggle-captions", "captionsEnabled");
-                        bindA11yToggle("a11y-toggle-contrast", "highContrast");
-                        bindA11yToggle("a11y-toggle-light", "lightTheme");
-                        bindA11yToggle("a11y-toggle-colorblind", "colorblindMode");
-                        bindA11yToggle("a11y-toggle-motion", "reduceMotion");
-                        document.getElementById("a11y-toggle-swaphands").onclick = () => {
-                            SaveManager.state.settings.swapHands = !SaveManager.state.settings.swapHands;
                             SaveManager.save();
-                            this.refreshA11yUI();
-                        };
-                        document.querySelectorAll(".a11y-gspeed-btn").forEach(b => {
-                            b.onclick = () => {
-                                SaveManager.state.a11y.gameSpeedPct = Number(b.dataset.gspeed);
-                                SaveManager.save();
-                                this.refreshA11yUI();
-                            };
+                            this.refreshMenuHeroCard();
+                            this.updateHUD();
+                            this.openVipStore();
                         });
-                        document.querySelectorAll(".a11y-scale-btn").forEach(b => {
-                            b.onclick = () => {
-                                SaveManager.state.a11y.uiScale = Number(b.dataset.uiscale);
-                                SaveManager.save();
-                                A11yManager.applyVisualSettings();
-                                this.refreshA11yUI();
-                            };
-                        });
-                        document.getElementById("a11y-tts-slider").oninput = e => {
-                            const v = Number(e.target.value);
-                            SaveManager.state.a11y.ttsVolume = v / 100;
-                            SaveManager.save();
-                            document.getElementById("a11y-tts-vol-lbl").textContent = `${v}%`;
-                        };
-                        document.querySelectorAll(".a11y-rebind-btn").forEach(b => {
-                            b.onclick = () => {
-                                A11yManager.rebindingAction = b.dataset.rebind;
-                                const span = document.getElementById(`key-lbl-${b.dataset.rebind}`);
-                                if (span) span.textContent = "לחץ מקש...";
-                            };
-                        });
+                    };
+                });
 
-                        // True Modal Focus Trap, Escape Close & Android Back-Button (popstate) Support
-                        const MODAL_IDS = ["accessibility-modal", "shop-modal", "upgrades-modal", "daily-modal", "missions-modal", "vip-modal", "settings-modal", "pvp-modal", "parity-modal", "gamemode-modal"];
-                        const getOpenModal = () => MODAL_IDS.map(id => document.getElementById(id)).find(el => el && !el.classList.contains("hidden")) || null;
-                        const anyModalOpen = () => !!getOpenModal();
+                document.getElementById("btn-gem-to-coins").onclick = () => {
+                    const st = SaveManager.state;
+                    if (st.gems < 40) { this.showPopup("אין מספיק יהלומים (40 💎)", "#f43f5e"); return; }
+                    st.gems -= 40;
+                    st.coins += 1200;
+                    SaveManager.save();
+                    SoundEngine.coin();
+                    this.refreshMenuHeroCard();
+                    this.openVipStore();
+                    this.showPopup("+1,200 מטבעות נוספו לבנק!", "#facc15");
+                };
 
-                        window.addEventListener("popstate", () => {
-                            const openM = getOpenModal();
-                            if (openM) {
-                                openM.classList.add("hidden");
-                                this.lastModalTrigger?.focus?.();
-                            }
-                        });
+                document.getElementById("btn-gem-to-boosts").onclick = () => {
+                    const st = SaveManager.state;
+                    if (st.gems < 25) { this.showPopup("אין מספיק יהלומים (25 💎)", "#f43f5e"); return; }
+                    st.gems -= 25;
+                    st.headstarts += 5;
+                    SaveManager.save();
+                    SoundEngine.powerup();
+                    this.refreshMenuHeroCard();
+                    this.openVipStore();
+                    this.showPopup("+5 זינוקים נוספו לבנק!", "#38bdf8");
+                };
 
-                        window.addEventListener("keydown", e => {
-                            if (e.code === "Tab") {
-                                const openM = getOpenModal();
-                                if (openM && openM.querySelectorAll) {
-                                    const focusables = Array.from(openM.querySelectorAll('button:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])'))
-                                        .filter(el => !el.classList?.contains("hidden"));
-                                    if (focusables.length > 0) {
-                                        const first = focusables[0];
-                                        const last = focusables[focusables.length - 1];
-                                        if (e.shiftKey && document.activeElement === first) {
-                                            e.preventDefault();
-                                            last.focus();
-                                        } else if (!e.shiftKey && document.activeElement === last) {
-                                            e.preventDefault();
-                                            first.focus();
-                                        }
-                                    }
-                                }
-                            }
-                            if (A11yManager.rebindingAction) {
-                                e.preventDefault();
-                                if (e.code !== "Escape") {
-                                    SaveManager.state.a11y.keyMap[A11yManager.rebindingAction] = e.code;
-                                    SaveManager.save();
-                                }
-                                A11yManager.rebindingAction = null;
-                                this.refreshA11yUI();
-                                return;
-                            }
-                            if (e.target && e.target.tagName === "INPUT") return;
-                            SoundEngine.init();
-                            const km = SaveManager.state.a11y?.keyMap || {};
-                            if (e.code === "Escape" && anyModalOpen()) {
-                                MODAL_IDS.forEach(id => document.getElementById(id)?.classList.add("hidden"));
-                                this.lastModalTrigger?.focus?.();
-                                return;
-                            }
-                            if (["KeyP", "Escape", km.pause].includes(e.code)) {
-                                if (game.state === "PLAYING" || game.state === "PAUSED") togglePause();
-                                return;
-                            }
-                            if (["ArrowLeft", "KeyA", km.left].includes(e.code)) game.keys.left = true;
-                            if (["ArrowRight", "KeyD", km.right].includes(e.code)) game.keys.right = true;
-                            if (["ArrowUp", "Space", "KeyW", km.jump].includes(e.code)) {
-                                if ((game.state === "MENU" || game.state === "GAMEOVER") && !anyModalOpen()) {
-                                    if (this.pvpPostMatch && this.pvpPostMatch.active) {
-                                        document.getElementById("btn-pvp-rematch")?.click();
-                                    } else {
-                                        this.startRun({ isPvP: false });
-                                    }
-                                } else if (game.state === "PLAYING" && !game.keys.jumpHeld) {
-                                    game.keys.jumpHeld = true;
-                                    game.requestJump();
-                                }
-                                e.preventDefault();
-                            }
-                        });
+                document.getElementById("btn-ad-free-gems").onclick = () => {
+                    CommercialSDK.showRewardedAd("15 יהלומים חינם", () => {
+                        SaveManager.state.gems += 15;
+                        SaveManager.save();
+                        SoundEngine.fanfare();
+                        this.refreshMenuHeroCard();
+                        this.openVipStore();
+                        this.syncAllCurrencyDisplays(true);
+                        this.showPopup("💎 +15 יהלומים נוספו לחשבון!", "#facc15");
+                    });
+                };
 
-                        window.addEventListener("keyup", e => {
-                            const km = SaveManager.state.a11y?.keyMap || {};
-                            if (["ArrowLeft", "KeyA", km.left].includes(e.code)) game.keys.left = false;
-                            if (["ArrowRight", "KeyD", km.right].includes(e.code)) game.keys.right = false;
-                            if (["ArrowUp", "Space", "KeyW", km.jump].includes(e.code)) game.keys.jumpHeld = false;
-                        });
+                document.getElementById("close-parity-btn").onclick = () => {
+                    document.getElementById("parity-modal")?.classList.add("hidden");
+                };
 
-                        // Touch Jump Button
-                        const jumpBtn = document.getElementById("btn-jump");
-                        if (jumpBtn) {
-                            const startJump = e => {
-                                SoundEngine.init();
-                                SoundEngine.vibrate(10);
-                                game.keys.jumpHeld = true;
-                                game.requestJump();
-                                if (e.cancelable) e.preventDefault();
-                            };
-                            const endJump = e => {
-                                game.keys.jumpHeld = false;
-                                if (e.cancelable) e.preventDefault();
-                            };
-                            jumpBtn.addEventListener("touchstart", startJump, { passive: false });
-                            jumpBtn.addEventListener("touchend", endJump, { passive: false });
-                            jumpBtn.addEventListener("touchcancel", endJump, { passive: false });
-                            jumpBtn.addEventListener("mousedown", startJump);
-                            window.addEventListener("mouseup", () => { game.keys.jumpHeld = false; });
-                        }
+                const cancelQuickMatch = () => {
+                    if (this.quickMatchTimer) { clearInterval(this.quickMatchTimer); this.quickMatchTimer = null; }
+                    this.quickMatchSearching = false;
+                    const qBtn = document.getElementById("btn-quick-match");
+                    if (qBtn) qBtn.textContent = "⚡ קרב מהיר אונליין (חיפוש יריב 10 שנ')";
+                };
 
-                        // Proportional Analog Joystick (50% Split Touch Area) + WCAG 2.2 Non-Drag Tap Fallback
-                        const bindTapDir = (id, key) => {
-                            const el = document.getElementById(id);
-                            if (!el) return;
-                            const press = e => { SoundEngine.init(); game.keys[key] = true; if (e.cancelable) e.preventDefault(); };
-                            const release = e => { game.keys[key] = false; if (e.cancelable) e.preventDefault(); };
-                            el.addEventListener("touchstart", press, { passive: false });
-                            el.addEventListener("touchend", release, { passive: false });
-                            el.addEventListener("touchcancel", release, { passive: false });
-                            el.addEventListener("mousedown", press);
-                            window.addEventListener("mouseup", () => { game.keys[key] = false; });
-                        };
-                        bindTapDir("btn-tap-left", "left");
-                        bindTapDir("btn-tap-right", "right");
-
-                        const joyZone = document.getElementById("joystick-zone");
-                        const joyKnob = document.getElementById("joystick-knob");
-                        if (joyZone && joyKnob) {
-                            let joyTouchId = null;
-                            let isMouseDragging = false;
-
-                            const updateJoystick = (clientX) => {
-                                const rect = joyZone.getBoundingClientRect();
-                                const maxRadius = Math.max(44, Math.min(95, (rect.width / 2) - 32));
-                                const centerX = rect.left + rect.width / 2;
-                                let dx = clientX - centerX;
-                                if (dx > maxRadius) dx = maxRadius;
-                                if (dx < -maxRadius) dx = -maxRadius;
-
-                                joyKnob.style.transform = `translateX(${dx}px)`;
-
-                                const deadzone = 5;
-                                if (Math.abs(dx) <= deadzone) {
-                                    game.keys.analogX = 0;
-                                } else {
-                                    const norm = (Math.abs(dx) - deadzone) / (maxRadius - deadzone);
-                                    game.keys.analogX = Math.sign(dx) * Math.min(1, 0.38 + norm * 0.62);
-                                }
-                            };
-
-                            const resetJoystick = () => {
-                                joyTouchId = null;
-                                isMouseDragging = false;
-                                joyKnob.classList.remove("dragging");
-                                joyKnob.style.transform = "translateX(0px)";
-                                game.keys.analogX = 0;
-                            };
-
-                            joyZone.addEventListener("touchstart", e => {
-                                SoundEngine.init();
-                                if (joyTouchId === null && e.changedTouches.length > 0) {
-                                    const t = e.changedTouches[0];
-                                    joyTouchId = t.identifier;
-                                    joyKnob.classList.add("dragging");
-                                    updateJoystick(t.clientX);
-                                }
-                                if (e.cancelable) e.preventDefault();
-                            }, { passive: false });
-
-                            joyZone.addEventListener("touchmove", e => {
-                                for (let i = 0; i < e.changedTouches.length; i++) {
-                                    if (e.changedTouches[i].identifier === joyTouchId) {
-                                        updateJoystick(e.changedTouches[i].clientX);
-                                        break;
-                                    }
-                                }
-                                if (e.cancelable) e.preventDefault();
-                            }, { passive: false });
-
-                            const handleTouchEnd = e => {
-                                for (let i = 0; i < e.changedTouches.length; i++) {
-                                    if (e.changedTouches[i].identifier === joyTouchId) {
-                                        resetJoystick();
-                                        break;
-                                    }
-                                }
-                                if (e.cancelable) e.preventDefault();
-                            };
-                            joyZone.addEventListener("touchend", handleTouchEnd, { passive: false });
-                            joyZone.addEventListener("touchcancel", handleTouchEnd, { passive: false });
-
-                            joyZone.addEventListener("mousedown", e => {
-                                SoundEngine.init();
-                                isMouseDragging = true;
-                                joyKnob.classList.add("dragging");
-                                updateJoystick(e.clientX);
-                            });
-                            window.addEventListener("mousemove", e => {
-                                if (isMouseDragging) updateJoystick(e.clientX);
-                            });
-                            window.addEventListener("mouseup", () => {
-                                if (isMouseDragging) resetJoystick();
-                            });
-
-                            // Unified Pointer Events + setPointerCapture + Blur/Visibility Sticky-Key Prevention
-                            let activePointerId = null;
-                            joyZone.addEventListener("pointerdown", e => {
-                                if (e.target && e.target.closest && e.target.closest("#tap-move-controls")) return;
-                                SoundEngine.init();
-                                activePointerId = e.pointerId;
-                                try { joyZone.setPointerCapture?.(e.pointerId); } catch (err) { }
-                                joyKnob.classList.add("dragging");
-                                updateJoystick(e.clientX);
-                            });
-                            joyZone.addEventListener("pointermove", e => {
-                                if (activePointerId !== null && e.pointerId === activePointerId) {
-                                    updateJoystick(e.clientX);
-                                }
-                            });
-                            const endPtr = e => {
-                                if (activePointerId !== null && e.pointerId === activePointerId) {
-                                    activePointerId = null;
-                                    resetJoystick();
-                                }
-                            };
-                            joyZone.addEventListener("pointerup", endPtr);
-                            joyZone.addEventListener("pointercancel", endPtr);
-
-                            const resetAllInputs = () => {
-                                activePointerId = null;
-                                resetJoystick();
-                                game.keys.left = false;
-                                game.keys.right = false;
-                                game.keys.analogX = 0;
-                                game.keys.jumpHeld = false;
-                            };
-                            window.addEventListener("blur", resetAllInputs);
-                            window.addEventListener("pagehide", resetAllInputs);
-                            if (typeof document !== "undefined" && typeof document.addEventListener === "function") {
-                                document.addEventListener("visibilitychange", () => {
-                                    resetAllInputs();
-                                    if (document.hidden && game.state === "PLAYING" && !game.isPvP) {
-                                        togglePause();
-                                    } else if (!document.hidden && typeof lastTime !== "undefined") {
-                                        lastTime = performance.now();
-                                    }
-                                });
-                            }
-                        }
+                const resetRoomUI = () => {
+                    cancelQuickMatch();
+                    LivePvPBus.closeRoom();
+                    this.roomRoster = [];
+                    document.getElementById("room-active-area").classList.add("hidden");
+                    document.getElementById("room-create-area").classList.remove("hidden");
+                    document.getElementById("btn-start-room-match")?.classList.add("hidden");
+                    const fb = document.getElementById("join-room-feedback");
+                    if (fb) fb.classList.add("hidden");
+                    const joinBtn = document.getElementById("btn-join-room");
+                    if (joinBtn) {
+                        joinBtn.disabled = false;
+                        joinBtn.textContent = "הצטרף לחדר";
                     }
                 };
 
-                // =========================================================================
-                // 10. MASTER 60/120 FPS DELTA-TIME GAME LOOP
-                // =========================================================================
-                UIController.init();
-                let lastTime = performance.now();
-
-                function mainLoop(now) {
-                    const dt = Math.min(0.05, (now - lastTime) / 1000);
-                    lastTime = now;
-
-                    DebugLogger.recordFrame(dt);
-                    A11yManager.pollGamepad(game);
-                    game.update(dt);
-
-                    if (SaveManager.state.mode === "3D" && renderer3D) {
-                        renderer3D.render();
-                    } else {
-                        renderer2D.render();
-                    }
-
-                    if (
-                        UIController.inspectorRenderer &&
-                        UIController.inspectorMesh &&
-                        UIController.inspectorViewMode === "3D" &&
-                        !document.getElementById("shop-modal").classList.contains("hidden")
-                    ) {
-                        if (UIController.inspectorAutoRotate) {
-                            UIController.inspectorMesh.rotation.y += dt * 1.4;
+                const pvpNameInput = document.getElementById("pvp-name-input");
+                if (pvpNameInput) {
+                    pvpNameInput.value = SaveManager.state.user.name === "שחקן אורח" ? "" : SaveManager.state.user.name;
+                    pvpNameInput.oninput = (e) => {
+                        const cleaned = SecurityUtils.sanitizeName(e.target.value, "שחקן אורח");
+                        SaveManager.state.user.name = cleaned;
+                        SaveManager.save();
+                        this.refreshAuthUI();
+                        if (Array.isArray(this.roomRoster)) {
+                            const me = this.roomRoster.find(p => p.id === LivePvPBus.peerId);
+                            if (me) {
+                                me.name = cleaned;
+                                if (LivePvPBus.isHost) LivePvPBus.send("room_roster", { players: this.roomRoster });
+                                this.renderRoomLobbyRoster();
+                            }
                         }
-                        UIController.inspectorMesh.position.y = Math.sin(now * 0.0035) * 0.045;
-                        UIController.inspectorRenderer.render(UIController.inspectorScene, UIController.inspectorCamera);
+                        if (!LivePvPBus.isHost && LivePvPBus.roomCode) {
+                            LivePvPBus.send("name_update", { name: cleaned });
+                        }
+                    };
+                }
+
+                document.getElementById("btn-open-pvp").onclick = () => {
+                    if (pvpNameInput) {
+                        pvpNameInput.value = SaveManager.state.user.name === "שחקן אורח" ? "" : SaveManager.state.user.name;
+                    }
+                    if (!LivePvPBus.roomCode) resetRoomUI();
+                    const lowCoins = SaveManager.state.coins < 50;
+                    document.getElementById("btn-pvp-free-ticket").classList.toggle("hidden", !lowCoins);
+                    document.getElementById("pvp-modal").classList.remove("hidden");
+                };
+                document.getElementById("close-pvp-btn").onclick = () => {
+                    cancelQuickMatch();
+                    document.getElementById("pvp-modal").classList.add("hidden");
+                };
+                document.getElementById("btn-cancel-room").onclick = () => {
+                    resetRoomUI();
+                    this.showPopup("החדר הפרטי נסגר (לא חויבת במטבעות)", "#94a3b8");
+                };
+
+                document.getElementById("btn-pvp-free-ticket").onclick = () => {
+                    CommercialSDK.showRewardedAd("כרטיס 1v1", () => {
+                        SaveManager.state.coins += 50;
+                        SaveManager.save();
+                        this.refreshMenuHeroCard();
+                        this.syncAllCurrencyDisplays(true);
+                        document.getElementById("btn-pvp-free-ticket").classList.add("hidden");
+                        this.showPopup("+50 🪙 כרטיס כניסה התקבל!", "#facc15");
+                    });
+                };
+
+                const launchPvPBattle = (seed, oppName, isHumanPeer = false) => {
+                    if (SaveManager.state.coins < 50) {
+                        this.showPopup("נדרשים 50 מטבעות לכניסה לקרב!", "#f43f5e");
+                        return;
+                    }
+                    SaveManager.state.coins -= 50;
+                    SaveManager.save();
+                    this.refreshMenuHeroCard();
+                    this.syncAllCurrencyDisplays(true);
+                    this.startRun({ isPvP: true, seed, oppName, isHumanPeer });
+                };
+
+                document.getElementById("btn-quick-match").onclick = () => {
+                    const btn = document.getElementById("btn-quick-match");
+                    if (this.quickMatchSearching) {
+                        cancelQuickMatch();
+                        this.showPopup("חיפוש היריב בוטל", "#94a3b8");
+                        return;
+                    }
+                    if (SaveManager.state.coins < 50) {
+                        this.showPopup("נדרשים 50 מטבעות לכניסה!", "#f43f5e");
+                        return;
+                    }
+                    resetRoomUI();
+                    this.quickMatchSearching = true;
+                    let secondsLeft = 10;
+                    const seekSeed = Math.floor(Math.random() * 899999) + 100000;
+                    btn.textContent = `🔍 מחפש יריבים אונליין... (${secondsLeft}s) [לחץ לביטול]`;
+                    LivePvPBus.send("quick_seek", { name: SaveManager.state.user.name, heroId: game.getHero().id, seed: seekSeed });
+
+                    this.quickMatchTimer = setInterval(() => {
+                        secondsLeft--;
+                        if (!this.quickMatchSearching) {
+                            cancelQuickMatch();
+                            return;
+                        }
+                        if (secondsLeft > 0) {
+                            btn.textContent = `🔍 מחפש יריבים אונליין... (${secondsLeft}s) [לחץ לביטול]`;
+                            LivePvPBus.send("quick_seek", { name: SaveManager.state.user.name, heroId: game.getHero().id, seed: seekSeed });
+                        } else {
+                            cancelQuickMatch();
+                            launchPvPBattle(Math.floor(Math.random() * 999999), "ShadowRival_IL", false);
+                        }
+                    }, 1000);
+                };
+
+                // PRIVATE ROOM HOST (Up to 5 Friends!): Host chooses when to start!
+                document.getElementById("btn-create-room").onclick = () => {
+                    if (SaveManager.state.coins < 50) {
+                        this.showPopup("נדרשים 50 מטבעות כדי לפתוח חדר קרב!", "#f43f5e");
+                        return;
+                    }
+                    cancelQuickMatch();
+                    this.sessionScores = {};
+                    const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+                    let code = "";
+                    for (let i = 0; i < 4; i++) code += chars[Math.floor(Math.random() * chars.length)];
+
+                    this.roomRoster = [{ id: LivePvPBus.peerId, name: SaveManager.state.user.name, heroId: game.getHero().id, isHost: true }];
+                    document.getElementById("room-code-display").textContent = code;
+                    document.getElementById("room-create-area").classList.add("hidden");
+                    document.getElementById("room-active-area").classList.remove("hidden");
+
+                    LivePvPBus.hostRoom(code, () => {
+                        this.renderRoomLobbyRoster();
+                    });
+                    this.renderRoomLobbyRoster();
+
+                    document.getElementById("btn-start-room-match").onclick = () => {
+                        if (!LivePvPBus.isHost || !this.roomRoster || this.roomRoster.length < 2) return;
+                        const seed = Math.floor(Math.random() * 899999) + 100000;
+                        LivePvPBus.send("match_start", {
+                            seed,
+                            hostName: SaveManager.state.user.name,
+                            hostHero: game.getHero().id,
+                            players: this.roomRoster
+                        });
+                        SaveManager.state.coins = Math.max(0, SaveManager.state.coins - 50);
+                        SaveManager.save();
+                        this.syncAllCurrencyDisplays(true);
+                        this.startRun({
+                            isPvP: true,
+                            seed,
+                            oppName: this.roomRoster[1]?.name || "חבר",
+                            oppHeroId: this.roomRoster[1]?.heroId || "bubble_djinn",
+                            isHumanPeer: true,
+                            peers: this.roomRoster
+                        });
+                    };
+
+                    document.getElementById("btn-copy-code").onclick = () => {
+                        navigator.clipboard?.writeText(code);
+                        this.showPopup("📋 הקוד הועתק! שלח לחברים", "#38bdf8");
+                    };
+                    document.getElementById("btn-whatsapp-share").onclick = () => {
+                        let inviteUrl = "";
+                        try {
+                            if (window.location.protocol.startsWith("http")) {
+                                const u = new URL(window.location.href);
+                                u.searchParams.set("room", code);
+                                inviteUrl = u.toString();
+                            }
+                        } catch (e) { }
+                        const shareText = `בואו לקרב חברים (עד 5 שחקנים) ב-Hero Tower Climb! ⚔️🦸\nקוד החדר שלי: ${code}${inviteUrl ? "\nכניסה ישירה לחדר: " + inviteUrl : ""}`;
+                        // Native mobile share sheet keeps the browser tab & WebRTC room alive!
+                        if (navigator.share) {
+                            navigator.share({ title: "Hero Tower Climb – הזמנה לחדר", text: shareText, url: inviteUrl || undefined }).catch(() => { });
+                        } else {
+                            window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(shareText)}`, "_blank", "noopener,noreferrer");
+                        }
+                    };
+                };
+
+                // PRIVATE ROOM JOIN: Connects ONLY to an active friend's room — NEVER spawns a bot!
+                document.getElementById("btn-join-room").onclick = () => {
+                    const code = document.getElementById("join-room-input").value.trim().toUpperCase();
+                    const fb = document.getElementById("join-room-feedback");
+                    fb.classList.add("hidden");
+
+                    if (code.length < 4) {
+                        fb.textContent = "⚠️ אנא הזן קוד חדר בן 4 תווים.";
+                        fb.classList.remove("hidden");
+                        return;
+                    }
+                    if (SaveManager.state.coins < 50) {
+                        this.showPopup("נדרשים 50 מטבעות להצטרפות!", "#f43f5e");
+                        return;
                     }
 
-                    requestAnimationFrame(mainLoop);
+                    const joinBtn = document.getElementById("btn-join-room");
+                    joinBtn.disabled = true;
+                    joinBtn.textContent = "מתחבר...";
+
+                    LivePvPBus.joinRoom(
+                        code,
+                        { guestName: SaveManager.state.user.name, guestHero: game.getHero().id },
+                        (ok) => {
+                            joinBtn.disabled = false;
+                            joinBtn.textContent = "הצטרף לחבר";
+                            if (!ok && !LivePvPBus.isLivePeer) {
+                                fb.textContent = `❌ לא נמצא חדר פעיל עם הקוד ${code}. ודא שהחבר פתח חדר וממתין!`;
+                                fb.classList.remove("hidden");
+                                SoundEngine.disruption();
+                            }
+                        }
+                    );
+                };
+
+                // Settings Modal & Controls
+                const refreshSettingsUI = () => {
+                    const s = SaveManager.state.settings;
+                    const spd = s.runSpeedPct || 75;
+                    const spSlider = document.getElementById("speed-slider");
+                    const spLbl = document.getElementById("speed-val-label");
+                    if (spSlider) spSlider.value = spd;
+                    if (spLbl) spLbl.textContent = `${spd}%`;
+
+                    const vol = Math.round((s.volume ?? 0.7) * 100);
+                    const volSlider = document.getElementById("vol-slider");
+                    const volLbl = document.getElementById("vol-val-label");
+                    if (volSlider) volSlider.value = vol;
+                    if (volLbl) volLbl.textContent = `${vol}%`;
+
+                    const mus = Math.round((s.musicVolume ?? 0.42) * 100);
+                    const musSlider = document.getElementById("music-slider");
+                    const musLbl = document.getElementById("music-val-label");
+                    if (musSlider) musSlider.value = mus;
+                    if (musLbl) musLbl.textContent = `${mus}%`;
+
+                    document.querySelectorAll(".quality-btn").forEach(qb => {
+                        const active = qb.dataset.q === (s.quality3D || "medium");
+                        qb.className = `quality-btn py-1.5 rounded-lg text-xs font-bold border cursor-pointer ${active ? "bg-cyan-500 text-slate-950 border-cyan-300" : "bg-slate-800 text-slate-300 border-slate-700"
+                            }`;
+                    });
+
+                    const tBtn = document.getElementById("toggle-touch-btn");
+                    if (tBtn) {
+                        const tm = this.forceTouchState || "auto";
+                        tBtn.textContent = tm === "on" ? "תמיד פעיל" : (tm === "off" ? "כבוי" : "אוטומטי");
+                    }
+                    this.applyHandSwapVisuals();
+
+                    const gBtn = document.getElementById("toggle-ghost-btn");
+                    if (gBtn) {
+                        const on = s.showGhost !== false;
+                        gBtn.textContent = on ? "פעיל" : "כבוי";
+                    }
+                };
+
+                const openSettingsModal = () => {
+                    this.lastModalTrigger = document.activeElement;
+                    if (game.state === "PLAYING" && !game.isPvP) game.state = "PAUSED";
+                    refreshSettingsUI();
+                    document.getElementById("settings-modal")?.classList.remove("hidden");
+                    try { if (window.history?.pushState) window.history.pushState({ modal: "settings" }, ""); } catch (e) { }
+                    document.getElementById("close-settings-btn")?.focus();
+                };
+                const closeSettingsModal = () => {
+                    SaveManager.save();
+                    document.getElementById("settings-modal")?.classList.add("hidden");
+                    if (game.state === "PAUSED" && document.getElementById("pause-overlay")?.classList.contains("hidden")) {
+                        game.state = "PLAYING";
+                    }
+                    this.lastModalTrigger?.focus?.();
+                };
+
+                document.getElementById("hud-settings-btn").onclick = openSettingsModal;
+                document.getElementById("close-settings-btn").onclick = closeSettingsModal;
+                document.getElementById("save-settings-btn").onclick = closeSettingsModal;
+
+                document.getElementById("speed-slider").oninput = e => {
+                    const v = Number(e.target.value) || 75;
+                    SaveManager.state.settings.runSpeedPct = v;
+                    document.getElementById("speed-val-label").textContent = `${v}%`;
+                    SaveManager.save();
+                };
+                document.querySelectorAll(".speed-preset").forEach(btn => {
+                    btn.onclick = () => {
+                        const v = Number(btn.dataset.speed) || 75;
+                        SaveManager.state.settings.runSpeedPct = v;
+                        SaveManager.save();
+                        refreshSettingsUI();
+                    };
+                });
+                document.getElementById("vol-slider").oninput = e => {
+                    const v = Number(e.target.value);
+                    SaveManager.state.settings.volume = v / 100;
+                    document.getElementById("vol-val-label").textContent = `${v}%`;
+                    SaveManager.save();
+                };
+                document.getElementById("music-slider").oninput = e => {
+                    const v = Number(e.target.value);
+                    SaveManager.state.settings.musicVolume = v / 100;
+                    document.getElementById("music-val-label").textContent = `${v}%`;
+                    SaveManager.save();
+                };
+                document.querySelectorAll(".quality-btn").forEach(btn => {
+                    btn.onclick = () => {
+                        const q = btn.dataset.q || "medium";
+                        SaveManager.state.settings.quality3D = q;
+                        SaveManager.save();
+                        if (typeof renderer3D !== "undefined" && renderer3D) renderer3D.applyQuality(q);
+                        refreshSettingsUI();
+                    };
+                });
+                document.getElementById("toggle-touch-btn").onclick = () => {
+                    const cur = this.forceTouchState || "auto";
+                    this.forceTouchState = cur === "auto" ? "on" : (cur === "on" ? "off" : "auto");
+                    this.syncTouchControlsVisibility();
+                    refreshSettingsUI();
+                };
+                document.getElementById("swap-hands-btn").onclick = () => {
+                    SaveManager.state.settings.swapHands = !SaveManager.state.settings.swapHands;
+                    SaveManager.save();
+                    this.applyHandSwapVisuals();
+                };
+                document.getElementById("toggle-ghost-btn").onclick = () => {
+                    SaveManager.state.settings.showGhost = SaveManager.state.settings.showGhost === false;
+                    SaveManager.save();
+                    refreshSettingsUI();
+                };
+                document.getElementById("btn-copy-logs").onclick = () => {
+                    const txt = DebugLogger.buildReport();
+                    navigator.clipboard?.writeText(txt);
+                    this.showPopup("📋 דוח הלוגים הועתק!", "#38bdf8");
+                };
+                document.getElementById("btn-download-logs").onclick = () => {
+                    const txt = DebugLogger.buildReport();
+                    const blob = new Blob([txt], { type: "text/plain" });
+                    const a = document.createElement("a");
+                    a.href = URL.createObjectURL(blob);
+                    a.download = `hero-tower-logs-${Date.now()}.txt`;
+                    a.click();
+                };
+
+                // Accessibility Modal & Controls (Focus Return, ARIA Tabs, Privacy & Save Export/Import/Erase)
+                const openA11yModal = () => {
+                    this.lastModalTrigger = document.activeElement;
+                    if (game.state === "PLAYING" && !game.isPvP) game.state = "PAUSED";
+                    document.getElementById("settings-modal")?.classList.add("hidden");
+                    this.refreshA11yUI();
+                    document.getElementById("accessibility-modal")?.classList.remove("hidden");
+                    try { if (window.history?.pushState) window.history.pushState({ modal: "a11y" }, ""); } catch (e) { }
+                    document.getElementById("close-a11y-btn")?.focus();
+                };
+                document.getElementById("hud-a11y-btn").onclick = openA11yModal;
+                document.getElementById("btn-open-a11y-from-settings").onclick = openA11yModal;
+                document.getElementById("close-a11y-btn").onclick = () => {
+                    A11yManager.rebindingAction = null;
+                    document.getElementById("accessibility-modal").classList.add("hidden");
+                    if (game.state === "PAUSED" && document.getElementById("pause-overlay").classList.contains("hidden")) {
+                        game.state = "PLAYING";
+                    }
+                    this.lastModalTrigger?.focus?.();
+                };
+                document.querySelectorAll(".a11y-tab-btn").forEach(tab => {
+                    tab.onclick = () => {
+                        const target = tab.dataset.a11yTab;
+                        document.querySelectorAll(".a11y-tab-btn").forEach(t => {
+                            const active = t.dataset.a11yTab === target;
+                            t.setAttribute?.("aria-selected", active ? "true" : "false");
+                            t.className = `a11y-tab-btn px-2.5 py-1.5 rounded-lg text-xs font-extrabold cursor-pointer shrink-0 ${active ? "bg-amber-400 text-slate-950" : "bg-slate-800 text-slate-200"
+                                }`;
+                        });
+                        for (const p of ["motor", "sensory", "help", "statement", "privacy"]) {
+                            document.getElementById(`a11y-panel-${p}`)?.classList.toggle("hidden", p !== target);
+                        }
+                    };
+                });
+                const opacSlider = document.getElementById("a11y-opacity-slider");
+                if (opacSlider) {
+                    const initOp = Math.round((SaveManager.state.a11y.controlsOpacity ?? 0.92) * 100);
+                    opacSlider.value = initOp;
+                    const opLbl = document.getElementById("a11y-opacity-lbl");
+                    if (opLbl) opLbl.textContent = `${initOp}%`;
+                    opacSlider.oninput = e => {
+                        const v = Number(e.target.value);
+                        SaveManager.state.a11y.controlsOpacity = v / 100;
+                        SaveManager.save();
+                        if (opLbl) opLbl.textContent = `${v}%`;
+                        const tc = document.getElementById("touch-controls");
+                        if (tc) tc.style.opacity = String(v / 100);
+                    };
                 }
-                requestAnimationFrame(mainLoop);
+                document.getElementById("btn-export-save").onclick = () => {
+                    const data = SaveManager.exportSaveString();
+                    const blob = new Blob([data], { type: "application/json;charset=utf-8" });
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement("a");
+                    a.href = url;
+                    a.download = `hero-tower-save-${Date.now()}.json`;
+                    a.click();
+                    setTimeout(() => URL.revokeObjectURL(url), 1000);
+                    this.showPopup("📤 גיבוי השמירה ירד בהצלחה!", "#38bdf8");
+                };
+                document.getElementById("btn-import-save").onclick = () => {
+                    const raw = prompt("הדבק כאן את תוכן קובץ הגיבוי (JSON):");
+                    if (!raw) return;
+                    try {
+                        SaveManager.importSaveString(raw);
+                        A11yManager.applyVisualSettings();
+                        this.refreshMenuHeroCard();
+                        this.updateHUD();
+                        this.refreshA11yUI();
+                        this.showPopup("📥 השמירה שוחזרה בהצלחה!", "#4ade80");
+                    } catch (e) {
+                        this.showPopup("❌ קובץ גיבוי לא תקין!", "#f43f5e");
+                    }
+                };
+                document.getElementById("btn-erase-all-data").onclick = () => {
+                    if (typeof confirm === "function" && !confirm("האם אתה בטוח שברצונך למחוק את כל הנתונים והגיבורים לצמיתות?")) return;
+                    SaveManager.eraseAllData();
+                    this.showPopup("🗑️ כל הנתונים נמחקו", "#f43f5e");
+                    if (typeof location !== "undefined" && location.reload) setTimeout(() => location.reload(), 500);
+                };
+                const bindA11yToggle = (id, key) => {
+                    const el = document.getElementById(id);
+                    if (!el) return;
+                    el.onclick = () => {
+                        SaveManager.state.a11y[key] = !SaveManager.state.a11y[key];
+                        SaveManager.save();
+                        A11yManager.applyVisualSettings();
+                        this.refreshA11yUI();
+                    };
+                };
+                bindA11yToggle("a11y-toggle-autojump", "autoJump");
+                bindA11yToggle("a11y-toggle-nofall", "noFallAssist");
+                bindA11yToggle("a11y-toggle-tapmove", "tapMoveMode");
+                bindA11yToggle("a11y-toggle-onehanded", "oneHanded");
+                bindA11yToggle("a11y-toggle-tts", "ttsEnabled");
+                bindA11yToggle("a11y-toggle-captions", "captionsEnabled");
+                bindA11yToggle("a11y-toggle-contrast", "highContrast");
+                bindA11yToggle("a11y-toggle-light", "lightTheme");
+                bindA11yToggle("a11y-toggle-colorblind", "colorblindMode");
+                bindA11yToggle("a11y-toggle-motion", "reduceMotion");
+                document.getElementById("a11y-toggle-swaphands").onclick = () => {
+                    SaveManager.state.settings.swapHands = !SaveManager.state.settings.swapHands;
+                    SaveManager.save();
+                    this.refreshA11yUI();
+                };
+                document.querySelectorAll(".a11y-gspeed-btn").forEach(b => {
+                    b.onclick = () => {
+                        SaveManager.state.a11y.gameSpeedPct = Number(b.dataset.gspeed);
+                        SaveManager.save();
+                        this.refreshA11yUI();
+                    };
+                });
+                document.querySelectorAll(".a11y-scale-btn").forEach(b => {
+                    b.onclick = () => {
+                        SaveManager.state.a11y.uiScale = Number(b.dataset.uiscale);
+                        SaveManager.save();
+                        A11yManager.applyVisualSettings();
+                        this.refreshA11yUI();
+                    };
+                });
+                document.getElementById("a11y-tts-slider").oninput = e => {
+                    const v = Number(e.target.value);
+                    SaveManager.state.a11y.ttsVolume = v / 100;
+                    SaveManager.save();
+                    document.getElementById("a11y-tts-vol-lbl").textContent = `${v}%`;
+                };
+                document.querySelectorAll(".a11y-rebind-btn").forEach(b => {
+                    b.onclick = () => {
+                        A11yManager.rebindingAction = b.dataset.rebind;
+                        const span = document.getElementById(`key-lbl-${b.dataset.rebind}`);
+                        if (span) span.textContent = "לחץ מקש...";
+                    };
+                });
+
+                // True Modal Focus Trap, Escape Close & Android Back-Button (popstate) Support
+                const MODAL_IDS = ["accessibility-modal", "shop-modal", "upgrades-modal", "daily-modal", "missions-modal", "vip-modal", "settings-modal", "pvp-modal", "parity-modal", "gamemode-modal"];
+                const getOpenModal = () => MODAL_IDS.map(id => document.getElementById(id)).find(el => el && !el.classList.contains("hidden")) || null;
+                const anyModalOpen = () => !!getOpenModal();
+
+                window.addEventListener("popstate", () => {
+                    const openM = getOpenModal();
+                    if (openM) {
+                        openM.classList.add("hidden");
+                        this.lastModalTrigger?.focus?.();
+                    }
+                });
+
+                window.addEventListener("keydown", e => {
+                    if (e.code === "Tab") {
+                        const openM = getOpenModal();
+                        if (openM && openM.querySelectorAll) {
+                            const focusables = Array.from(openM.querySelectorAll('button:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])'))
+                                .filter(el => !el.classList?.contains("hidden"));
+                            if (focusables.length > 0) {
+                                const first = focusables[0];
+                                const last = focusables[focusables.length - 1];
+                                if (e.shiftKey && document.activeElement === first) {
+                                    e.preventDefault();
+                                    last.focus();
+                                } else if (!e.shiftKey && document.activeElement === last) {
+                                    e.preventDefault();
+                                    first.focus();
+                                }
+                            }
+                        }
+                    }
+                    if (A11yManager.rebindingAction) {
+                        e.preventDefault();
+                        if (e.code !== "Escape") {
+                            SaveManager.state.a11y.keyMap[A11yManager.rebindingAction] = e.code;
+                            SaveManager.save();
+                        }
+                        A11yManager.rebindingAction = null;
+                        this.refreshA11yUI();
+                        return;
+                    }
+                    if (e.target && e.target.tagName === "INPUT") return;
+                    SoundEngine.init();
+                    const km = SaveManager.state.a11y?.keyMap || {};
+                    if (e.code === "Escape" && anyModalOpen()) {
+                        MODAL_IDS.forEach(id => document.getElementById(id)?.classList.add("hidden"));
+                        this.lastModalTrigger?.focus?.();
+                        return;
+                    }
+                    if (["KeyP", "Escape", km.pause].includes(e.code)) {
+                        if (game.state === "PLAYING" || game.state === "PAUSED") togglePause();
+                        return;
+                    }
+                    if (["ArrowLeft", "KeyA", km.left].includes(e.code)) game.keys.left = true;
+                    if (["ArrowRight", "KeyD", km.right].includes(e.code)) game.keys.right = true;
+                    if (["ArrowUp", "Space", "KeyW", km.jump].includes(e.code)) {
+                        if ((game.state === "MENU" || game.state === "GAMEOVER") && !anyModalOpen()) {
+                            if (this.pvpPostMatch && this.pvpPostMatch.active) {
+                                document.getElementById("btn-pvp-rematch")?.click();
+                            } else {
+                                this.startRun({ isPvP: false });
+                            }
+                        } else if (game.state === "PLAYING" && !game.keys.jumpHeld) {
+                            game.keys.jumpHeld = true;
+                            game.requestJump();
+                        }
+                        e.preventDefault();
+                    }
+                });
+
+                window.addEventListener("keyup", e => {
+                    const km = SaveManager.state.a11y?.keyMap || {};
+                    if (["ArrowLeft", "KeyA", km.left].includes(e.code)) game.keys.left = false;
+                    if (["ArrowRight", "KeyD", km.right].includes(e.code)) game.keys.right = false;
+                    if (["ArrowUp", "Space", "KeyW", km.jump].includes(e.code)) game.keys.jumpHeld = false;
+                });
+
+                // Touch Jump Button
+                const jumpBtn = document.getElementById("btn-jump");
+                if (jumpBtn) {
+                    const startJump = e => {
+                        SoundEngine.init();
+                        SoundEngine.vibrate(10);
+                        game.keys.jumpHeld = true;
+                        game.requestJump();
+                        if (e.cancelable) e.preventDefault();
+                    };
+                    const endJump = e => {
+                        game.keys.jumpHeld = false;
+                        if (e.cancelable) e.preventDefault();
+                    };
+                    jumpBtn.addEventListener("touchstart", startJump, { passive: false });
+                    jumpBtn.addEventListener("touchend", endJump, { passive: false });
+                    jumpBtn.addEventListener("touchcancel", endJump, { passive: false });
+                    jumpBtn.addEventListener("mousedown", startJump);
+                    window.addEventListener("mouseup", () => { game.keys.jumpHeld = false; });
+                }
+
+                // Proportional Analog Joystick (50% Split Touch Area) + WCAG 2.2 Non-Drag Tap Fallback
+                const bindTapDir = (id, key) => {
+                    const el = document.getElementById(id);
+                    if (!el) return;
+                    const press = e => { SoundEngine.init(); game.keys[key] = true; if (e.cancelable) e.preventDefault(); };
+                    const release = e => { game.keys[key] = false; if (e.cancelable) e.preventDefault(); };
+                    el.addEventListener("touchstart", press, { passive: false });
+                    el.addEventListener("touchend", release, { passive: false });
+                    el.addEventListener("touchcancel", release, { passive: false });
+                    el.addEventListener("mousedown", press);
+                    window.addEventListener("mouseup", () => { game.keys[key] = false; });
+                };
+                bindTapDir("btn-tap-left", "left");
+                bindTapDir("btn-tap-right", "right");
+
+                const joyZone = document.getElementById("joystick-zone");
+                const joyKnob = document.getElementById("joystick-knob");
+                if (joyZone && joyKnob) {
+                    let joyTouchId = null;
+                    let isMouseDragging = false;
+
+                    const updateJoystick = (clientX) => {
+                        const rect = joyZone.getBoundingClientRect();
+                        const maxRadius = Math.max(44, Math.min(95, (rect.width / 2) - 32));
+                        const centerX = rect.left + rect.width / 2;
+                        let dx = clientX - centerX;
+                        if (dx > maxRadius) dx = maxRadius;
+                        if (dx < -maxRadius) dx = -maxRadius;
+
+                        joyKnob.style.transform = `translateX(${dx}px)`;
+
+                        const deadzone = 5;
+                        if (Math.abs(dx) <= deadzone) {
+                            game.keys.analogX = 0;
+                        } else {
+                            const norm = (Math.abs(dx) - deadzone) / (maxRadius - deadzone);
+                            game.keys.analogX = Math.sign(dx) * Math.min(1, 0.38 + norm * 0.62);
+                        }
+                    };
+
+                    const resetJoystick = () => {
+                        joyTouchId = null;
+                        isMouseDragging = false;
+                        joyKnob.classList.remove("dragging");
+                        joyKnob.style.transform = "translateX(0px)";
+                        game.keys.analogX = 0;
+                    };
+
+                    joyZone.addEventListener("touchstart", e => {
+                        SoundEngine.init();
+                        if (joyTouchId === null && e.changedTouches.length > 0) {
+                            const t = e.changedTouches[0];
+                            joyTouchId = t.identifier;
+                            joyKnob.classList.add("dragging");
+                            updateJoystick(t.clientX);
+                        }
+                        if (e.cancelable) e.preventDefault();
+                    }, { passive: false });
+
+                    joyZone.addEventListener("touchmove", e => {
+                        for (let i = 0; i < e.changedTouches.length; i++) {
+                            if (e.changedTouches[i].identifier === joyTouchId) {
+                                updateJoystick(e.changedTouches[i].clientX);
+                                break;
+                            }
+                        }
+                        if (e.cancelable) e.preventDefault();
+                    }, { passive: false });
+
+                    const handleTouchEnd = e => {
+                        for (let i = 0; i < e.changedTouches.length; i++) {
+                            if (e.changedTouches[i].identifier === joyTouchId) {
+                                resetJoystick();
+                                break;
+                            }
+                        }
+                        if (e.cancelable) e.preventDefault();
+                    };
+                    joyZone.addEventListener("touchend", handleTouchEnd, { passive: false });
+                    joyZone.addEventListener("touchcancel", handleTouchEnd, { passive: false });
+
+                    joyZone.addEventListener("mousedown", e => {
+                        SoundEngine.init();
+                        isMouseDragging = true;
+                        joyKnob.classList.add("dragging");
+                        updateJoystick(e.clientX);
+                    });
+                    window.addEventListener("mousemove", e => {
+                        if (isMouseDragging) updateJoystick(e.clientX);
+                    });
+                    window.addEventListener("mouseup", () => {
+                        if (isMouseDragging) resetJoystick();
+                    });
+
+                    // Unified Pointer Events + setPointerCapture + Blur/Visibility Sticky-Key Prevention
+                    let activePointerId = null;
+                    joyZone.addEventListener("pointerdown", e => {
+                        if (e.target && e.target.closest && e.target.closest("#tap-move-controls")) return;
+                        SoundEngine.init();
+                        activePointerId = e.pointerId;
+                        try { joyZone.setPointerCapture?.(e.pointerId); } catch (err) { }
+                        joyKnob.classList.add("dragging");
+                        updateJoystick(e.clientX);
+                    });
+                    joyZone.addEventListener("pointermove", e => {
+                        if (activePointerId !== null && e.pointerId === activePointerId) {
+                            updateJoystick(e.clientX);
+                        }
+                    });
+                    const endPtr = e => {
+                        if (activePointerId !== null && e.pointerId === activePointerId) {
+                            activePointerId = null;
+                            resetJoystick();
+                        }
+                    };
+                    joyZone.addEventListener("pointerup", endPtr);
+                    joyZone.addEventListener("pointercancel", endPtr);
+
+                    const resetAllInputs = () => {
+                        activePointerId = null;
+                        resetJoystick();
+                        game.keys.left = false;
+                        game.keys.right = false;
+                        game.keys.analogX = 0;
+                        game.keys.jumpHeld = false;
+                    };
+                    window.addEventListener("blur", resetAllInputs);
+                    window.addEventListener("pagehide", resetAllInputs);
+                    if (typeof document !== "undefined" && typeof document.addEventListener === "function") {
+                        document.addEventListener("visibilitychange", () => {
+                            resetAllInputs();
+                            if (document.hidden && game.state === "PLAYING" && !game.isPvP) {
+                                togglePause();
+                            } else if (!document.hidden && typeof lastTime !== "undefined") {
+                                lastTime = performance.now();
+                            }
+                        });
+                    }
+                }
+            }
+        };
+
+        // =========================================================================
+        // 10. MASTER 60/120 FPS DELTA-TIME GAME LOOP
+        // =========================================================================
+        UIController.init();
+        let lastTime = performance.now();
+
+        function mainLoop(now) {
+            const dt = Math.min(0.05, (now - lastTime) / 1000);
+            lastTime = now;
+
+            DebugLogger.recordFrame(dt);
+            A11yManager.pollGamepad(game);
+            game.update(dt);
+
+            if (SaveManager.state.mode === "3D" && renderer3D) {
+                renderer3D.render();
+            } else {
+                renderer2D.render();
+            }
+
+            if (
+                UIController.inspectorRenderer &&
+                UIController.inspectorMesh &&
+                UIController.inspectorViewMode === "3D" &&
+                !document.getElementById("shop-modal").classList.contains("hidden")
+            ) {
+                if (UIController.inspectorAutoRotate) {
+                    UIController.inspectorMesh.rotation.y += dt * 1.4;
+                }
+                UIController.inspectorMesh.position.y = Math.sin(now * 0.0035) * 0.045;
+                UIController.inspectorRenderer.render(UIController.inspectorScene, UIController.inspectorCamera);
+            }
+
+            requestAnimationFrame(mainLoop);
+        }
+        requestAnimationFrame(mainLoop);
     </script>
 </body>
 
