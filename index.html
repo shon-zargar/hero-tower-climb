@@ -336,8 +336,7 @@
             display: none !important;
         }
 
-        #shop-tabs,
-        #shop-tabs * {
+        #shop-tabs, #shop-tabs * {
             touch-action: pan-x !important;
             -webkit-overflow-scrolling: touch;
             scrollbar-width: none;
@@ -8587,16 +8586,13 @@
                 document.getElementById("hud-pause-btn").onclick = togglePause;
                 document.getElementById("btn-resume-game").onclick = togglePause;
                 document.getElementById("btn-restart-game").onclick = () => this.startRun({ isPvP: false });
-                const backMenuBtn = document.getElementById("btn-back-menu");
-                if (backMenuBtn) {
-                    backMenuBtn.onclick = () => {
-                        document.getElementById("pause-overlay")?.classList.add("hidden");
-                        game.state = "MENU";
-                        document.getElementById("menu-overlay")?.classList.remove("solo-postmatch", "pvp-postmatch");
-                        document.getElementById("menu-overlay")?.classList.remove("hidden");
-                        this.syncTouchControlsVisibility();
-                    };
-                }
+                document.getElementById("btn-quit-menu").onclick = () => {
+                    document.getElementById("pause-overlay")?.classList.add("hidden");
+                    game.state = "MENU";
+                    document.getElementById("menu-overlay")?.classList.remove("solo-postmatch", "pvp-postmatch");
+                    document.getElementById("menu-overlay")?.classList.remove("hidden");
+                    this.syncTouchControlsVisibility();
+                };
 
                 document.getElementById("hud-music-btn").onclick = () => {
                     SaveManager.state.settings.musicMuted = !SaveManager.state.settings.musicMuted;
