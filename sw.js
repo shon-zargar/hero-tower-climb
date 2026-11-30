@@ -1,7 +1,6 @@
-const CACHE_NAME = "htc-pwa-v6";
+const CACHE_NAME = "htc-pwa-v7";
 const CORE_ASSETS = [
   "./",
-  "./hero_tower_climb_mobile_ergonomics_responsive_fix.html",
   "./manifest.json"
 ];
 
