@@ -1324,6 +1324,12 @@
                     </div>
                     <div
                         class="flex items-center justify-between bg-slate-900/90 border border-slate-700 rounded-xl px-3 py-1.5">
+                        <span class="text-xs font-bold text-slate-200">🎮 ג'ויסטיק אחד (למעלה = קפיצה):</span>
+                        <button id="single-stick-btn"
+                            class="px-2.5 py-1 rounded-lg text-xs font-extrabold bg-slate-800 text-amber-300 border border-amber-500/40 cursor-pointer">כבוי (2 כפתורים)</button>
+                    </div>
+                    <div
+                        class="flex items-center justify-between bg-slate-900/90 border border-slate-700 rounded-xl px-3 py-1.5">
                         <span class="text-xs font-bold text-slate-200">👻 צל רפאים של השיא האישי:</span>
                         <button id="toggle-ghost-btn"
                             class="px-2.5 py-1 rounded-lg text-xs font-extrabold bg-slate-800 text-amber-300 border border-amber-500/40 cursor-pointer">פעיל</button>
@@ -1741,6 +1747,7 @@
         <!-- WIDE PROPORTIONAL ANALOG JOYSTICK PAD (~62% + NON-DRAG TAP FALLBACK) -->
         <div id="joystick-zone" role="group" aria-label="בקרת תנועה ימינה ושמאלה"
             class="relative flex-[1.65] min-h-[108px] rounded-2xl bg-slate-900/90 border-2 border-cyan-400/70 shadow-[inset_0_0_20px_rgba(6,182,212,0.22),0_4px_20px_rgba(0,0,0,0.6)] flex items-center justify-center overflow-hidden">
+            <span id="joy-up-hint" class="hidden absolute top-1.5 left-1/2 -translate-x-1/2 text-[11px] font-black text-amber-300/90 pointer-events-none">▲ קפוץ</span>
             <span class="absolute left-3 text-base text-cyan-300/60 font-bold pointer-events-none">◀</span>
             <span class="absolute right-3 text-base text-cyan-300/60 font-bold pointer-events-none">▶</span>
             <div id="joystick-knob"
@@ -2197,6 +2204,7 @@
                     musicMuted: false,
                     quality3D: "medium",
                     swapHands: false,
+                    singleStick: false,
                     showGhost: true
                 },
                 a11y: {
@@ -7112,13 +7120,26 @@
 
             applyHandSwapVisuals() {
                 const swapped = !!SaveManager.state.settings.swapHands;
+                const single = !!SaveManager.state.settings.singleStick;
                 const tc = document.getElementById("touch-controls");
                 const btn = document.getElementById("swap-hands-btn");
+                const jumpBtn = document.getElementById("btn-jump");
+                const upHint = document.getElementById("joy-up-hint");
+                const singleBtn = document.getElementById("single-stick-btn");
                 if (tc) {
                     tc.classList.toggle("flex-row-reverse", swapped);
                 }
+                if (jumpBtn) {
+                    jumpBtn.classList.toggle("hidden", single);
+                }
+                if (upHint) {
+                    upHint.classList.toggle("hidden", !single);
+                }
                 if (btn) {
                     btn.textContent = swapped ? "קפיצה בימין / ג'ויסטיק בשמאל" : "קפיצה בשמאל / ג'ויסטיק בימין";
+                }
+                if (singleBtn) {
+                    singleBtn.textContent = single ? "פעיל (ג'ויסטיק אחד 🎮)" : "כבוי (2 כפתורים)";
                 }
                 const a11ySwap = document.getElementById("a11y-toggle-swaphands");
                 if (a11ySwap) {
@@ -8447,6 +8468,7 @@
                             this.roomRoster.push({ id: msg.sender, name: cleanGuestName, heroId: validGuestHero, isHost: false });
                             this.showPopup(`🎉 ${cleanGuestName} הצטרף לחדר! (${this.roomRoster.length}/5)`, "#4ade80");
                         }
+                        LivePvPBus.send("room_roster", { players: this.roomRoster });
                         this.renderRoomLobbyRoster();
                     } else if (msg.type === "room_full" && msg.targetId === LivePvPBus.peerId) {
                         LivePvPBus.closeRoom();
@@ -9325,6 +9347,12 @@
                     SaveManager.save();
                     this.applyHandSwapVisuals();
                 };
+                document.getElementById("single-stick-btn").onclick = () => {
+                    SaveManager.state.settings.singleStick = !SaveManager.state.settings.singleStick;
+                    SaveManager.save();
+                    this.applyHandSwapVisuals();
+                    this.showPopup(SaveManager.state.settings.singleStick ? "🎮 מצב ג'ויסטיק אחד הופעל (למעלה = קפיצה)" : "🕹️ מצב 2 כפתורים הופעל", "#38bdf8");
+                };
                 document.getElementById("toggle-ghost-btn").onclick = () => {
                     SaveManager.state.settings.showGhost = SaveManager.state.settings.showGhost === false;
                     SaveManager.save();
@@ -9597,22 +9625,49 @@
                 if (joyZone && joyKnob) {
                     let joyTouchId = null;
                     let isMouseDragging = false;
+                    let joyJumpArmed = true;
 
-                    const updateJoystick = (clientX) => {
+                    const updateJoystick = (clientX, clientY) => {
                         const rect = joyZone.getBoundingClientRect();
-                        const maxRadius = Math.max(44, Math.min(95, (rect.width / 2) - 32));
+                        const isSingle = !!SaveManager.state.settings.singleStick;
+                        const maxRadiusX = Math.max(44, Math.min(isSingle ? 130 : 95, (rect.width / 2) - 32));
+                        const maxRadiusY = Math.max(26, Math.min(44, (rect.height / 2) - 18));
                         const centerX = rect.left + rect.width / 2;
-                        let dx = clientX - centerX;
-                        if (dx > maxRadius) dx = maxRadius;
-                        if (dx < -maxRadius) dx = -maxRadius;
+                        const centerY = rect.top + rect.height / 2;
 
-                        joyKnob.style.transform = `translateX(${dx}px)`;
+                        let dx = clientX - centerX;
+                        if (dx > maxRadiusX) dx = maxRadiusX;
+                        if (dx < -maxRadiusX) dx = -maxRadiusX;
+
+                        let dy = 0;
+                        if (isSingle && typeof clientY === "number") {
+                            dy = clientY - centerY;
+                            if (dy > maxRadiusY) dy = maxRadiusY;
+                            if (dy < -maxRadiusY) dy = -maxRadiusY;
+
+                            const upJumpThresh = -Math.max(16, maxRadiusY * 0.45);
+                            if (dy <= upJumpThresh) {
+                                joyKnob.classList.add("ring-4", "ring-amber-300");
+                                if (joyJumpArmed) {
+                                    joyJumpArmed = false;
+                                    SoundEngine.vibrate(10);
+                                    game.keys.jumpHeld = true;
+                                    game.requestJump();
+                                }
+                            } else if (dy > upJumpThresh + 8) {
+                                joyKnob.classList.remove("ring-4", "ring-amber-300");
+                                joyJumpArmed = true;
+                                game.keys.jumpHeld = false;
+                            }
+                        }
+
+                        joyKnob.style.transform = `translate(${dx}px, ${dy}px)`;
 
                         const deadzone = 5;
                         if (Math.abs(dx) <= deadzone) {
                             game.keys.analogX = 0;
                         } else {
-                            const norm = (Math.abs(dx) - deadzone) / (maxRadius - deadzone);
+                            const norm = (Math.abs(dx) - deadzone) / (maxRadiusX - deadzone);
                             game.keys.analogX = Math.sign(dx) * Math.min(1, 0.38 + norm * 0.62);
                         }
                     };
@@ -9620,9 +9675,13 @@
                     const resetJoystick = () => {
                         joyTouchId = null;
                         isMouseDragging = false;
-                        joyKnob.classList.remove("dragging");
-                        joyKnob.style.transform = "translateX(0px)";
+                        joyJumpArmed = true;
+                        joyKnob.classList.remove("dragging", "ring-4", "ring-amber-300");
+                        joyKnob.style.transform = "translate(0px, 0px)";
                         game.keys.analogX = 0;
+                        if (SaveManager.state.settings.singleStick) {
+                            game.keys.jumpHeld = false;
+                        }
                     };
 
                     joyZone.addEventListener("touchstart", e => {
@@ -9631,7 +9690,7 @@
                             const t = e.changedTouches[0];
                             joyTouchId = t.identifier;
                             joyKnob.classList.add("dragging");
-                            updateJoystick(t.clientX);
+                            updateJoystick(t.clientX, t.clientY);
                         }
                         if (e.cancelable) e.preventDefault();
                     }, { passive: false });
@@ -9639,7 +9698,7 @@
                     joyZone.addEventListener("touchmove", e => {
                         for (let i = 0; i < e.changedTouches.length; i++) {
                             if (e.changedTouches[i].identifier === joyTouchId) {
-                                updateJoystick(e.changedTouches[i].clientX);
+                                updateJoystick(e.changedTouches[i].clientX, e.changedTouches[i].clientY);
                                 break;
                             }
                         }
@@ -9662,10 +9721,10 @@
                         SoundEngine.init();
                         isMouseDragging = true;
                         joyKnob.classList.add("dragging");
-                        updateJoystick(e.clientX);
+                        updateJoystick(e.clientX, e.clientY);
                     });
                     window.addEventListener("mousemove", e => {
-                        if (isMouseDragging) updateJoystick(e.clientX);
+                        if (isMouseDragging) updateJoystick(e.clientX, e.clientY);
                     });
                     window.addEventListener("mouseup", () => {
                         if (isMouseDragging) resetJoystick();
@@ -9679,11 +9738,11 @@
                         activePointerId = e.pointerId;
                         try { joyZone.setPointerCapture?.(e.pointerId); } catch (err) { }
                         joyKnob.classList.add("dragging");
-                        updateJoystick(e.clientX);
+                        updateJoystick(e.clientX, e.clientY);
                     });
                     joyZone.addEventListener("pointermove", e => {
                         if (activePointerId !== null && e.pointerId === activePointerId) {
-                            updateJoystick(e.clientX);
+                            updateJoystick(e.clientX, e.clientY);
                         }
                     });
                     const endPtr = e => {
