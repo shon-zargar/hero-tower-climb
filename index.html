@@ -1338,6 +1338,10 @@
                         class="w-full py-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/35 border border-amber-400 text-amber-300 font-extrabold text-xs cursor-pointer">
                         ♿ מרכז נגישות, איטי/אוטומטי, מקשים והצהרת נגישות
                     </button>
+                    <button id="btn-install-pwa"
+                        class="w-full py-2 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/35 border border-emerald-400 text-emerald-300 font-extrabold text-xs cursor-pointer">
+                        📲 התקן כאפליקציה (הוסף למסך הבית)
+                    </button>
                 </div>
 
                 <div class="flex gap-1.5 mb-3">
@@ -2436,11 +2440,12 @@
                 if (document.documentElement && document.documentElement.style) {
                     document.documentElement.style.fontSize = `${a.uiScale || 100}%`;
                 }
+                const isSingleStick = !!SaveManager.state.settings?.singleStick;
                 const tapEl = document.getElementById("tap-move-controls");
-                if (tapEl) tapEl.classList.toggle("hidden", !(a.tapMoveMode || a.oneHanded));
+                if (tapEl) tapEl.classList.toggle("hidden", isSingleStick || !(a.tapMoveMode || a.oneHanded));
                 const tc = document.getElementById("touch-controls");
                 if (tc) {
-                    tc.classList.toggle("flex-col", !!a.oneHanded);
+                    tc.classList.toggle("flex-col", !isSingleStick && !!a.oneHanded);
                 }
             },
 
@@ -7135,6 +7140,13 @@
                 if (upHint) {
                     upHint.classList.toggle("hidden", !single);
                 }
+                const tapEl = document.getElementById("tap-move-controls");
+                if (tapEl && single) {
+                    tapEl.classList.add("hidden");
+                }
+                if (tc && single) {
+                    tc.classList.remove("flex-col");
+                }
                 if (btn) {
                     btn.textContent = swapped ? "קפיצה בימין / ג'ויסטיק בשמאל" : "קפיצה בשמאל / ג'ויסטיק בימין";
                 }
@@ -8433,7 +8445,6 @@
                 this.roomRoster = [];
                 LivePvPBus.init(msg => {
                     if (msg.type === "quick_seek" && this.quickMatchSearching && !LivePvPBus.isLivePeer) {
-                        // Two human players searching simultaneously in Quick Match!
                         if (this.quickMatchTimer) { clearInterval(this.quickMatchTimer); this.quickMatchTimer = null; }
                         this.quickMatchSearching = false;
                         const qBtn = document.getElementById("btn-quick-match");
@@ -9350,8 +9361,22 @@
                 document.getElementById("single-stick-btn").onclick = () => {
                     SaveManager.state.settings.singleStick = !SaveManager.state.settings.singleStick;
                     SaveManager.save();
+                    A11yManager.applyVisualSettings();
                     this.applyHandSwapVisuals();
                     this.showPopup(SaveManager.state.settings.singleStick ? "🎮 מצב ג'ויסטיק אחד הופעל (למעלה = קפיצה)" : "🕹️ מצב 2 כפתורים הופעל", "#38bdf8");
+                };
+                window.addEventListener("beforeinstallprompt", (e) => {
+                    e.preventDefault();
+                    this._deferredInstallPrompt = e;
+                });
+                document.getElementById("btn-install-pwa").onclick = async () => {
+                    if (this._deferredInstallPrompt) {
+                        this._deferredInstallPrompt.prompt();
+                        try { await this._deferredInstallPrompt.userChoice; } catch (err) {}
+                        this._deferredInstallPrompt = null;
+                    } else {
+                        this.showPopup("📲 להתקנה: לחץ בתפריט הדפדפן ⋮ ← 'הוסף למסך הבית' / 'התקן אפליקציה'", "#34d399");
+                    }
                 };
                 document.getElementById("toggle-ghost-btn").onclick = () => {
                     SaveManager.state.settings.showGhost = SaveManager.state.settings.showGhost === false;
