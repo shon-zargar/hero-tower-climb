@@ -1326,7 +1326,8 @@
                         class="flex items-center justify-between bg-slate-900/90 border border-slate-700 rounded-xl px-3 py-1.5">
                         <span class="text-xs font-bold text-slate-200">🎮 ג'ויסטיק אחד (למעלה = קפיצה):</span>
                         <button id="single-stick-btn"
-                            class="px-2.5 py-1 rounded-lg text-xs font-extrabold bg-slate-800 text-amber-300 border border-amber-500/40 cursor-pointer">כבוי (2 כפתורים)</button>
+                            class="px-2.5 py-1 rounded-lg text-xs font-extrabold bg-slate-800 text-amber-300 border border-amber-500/40 cursor-pointer">כבוי
+                            (2 כפתורים)</button>
                     </div>
                     <div
                         class="flex items-center justify-between bg-slate-900/90 border border-slate-700 rounded-xl px-3 py-1.5">
@@ -1751,7 +1752,9 @@
         <!-- WIDE PROPORTIONAL ANALOG JOYSTICK PAD (~62% + NON-DRAG TAP FALLBACK) -->
         <div id="joystick-zone" role="group" aria-label="בקרת תנועה ימינה ושמאלה"
             class="relative flex-[1.65] min-h-[108px] rounded-2xl bg-slate-900/90 border-2 border-cyan-400/70 shadow-[inset_0_0_20px_rgba(6,182,212,0.22),0_4px_20px_rgba(0,0,0,0.6)] flex items-center justify-center overflow-hidden">
-            <span id="joy-up-hint" class="hidden absolute top-1.5 left-1/2 -translate-x-1/2 text-[11px] font-black text-amber-300/90 pointer-events-none">▲ קפוץ</span>
+            <span id="joy-up-hint"
+                class="hidden absolute top-1.5 left-1/2 -translate-x-1/2 text-[11px] font-black text-amber-300/90 pointer-events-none">▲
+                קפוץ</span>
             <span class="absolute left-3 text-base text-cyan-300/60 font-bold pointer-events-none">◀</span>
             <span class="absolute right-3 text-base text-cyan-300/60 font-bold pointer-events-none">▶</span>
             <div id="joystick-knob"
@@ -2992,7 +2995,7 @@
                                         type: "room_roster",
                                         players: UIController.roomRoster
                                     });
-                                } catch (e) {}
+                                } catch (e) { }
                             }
                         });
                     });
@@ -3993,6 +3996,8 @@
                             p.squish = 1.32;
                             SoundEngine.doubleJump();
                             this.spawnParticles(p.x + p.width / 2, plat.y, "#4ade80", 12);
+                        } else if (SaveManager.state.settings?.singleStick && this.keys.jumpHeld) {
+                            this.tryExecuteJump();
                         }
                     }
                 } else {
@@ -4072,7 +4077,7 @@
                                 }
 
                                 this.onFloorReached(plat.floor, false);
-                                if (this.keys.jumpBuffer > 0 && p.isGrounded) {
+                                if ((this.keys.jumpBuffer > 0 || (SaveManager.state.settings?.singleStick && this.keys.jumpHeld)) && p.isGrounded) {
                                     this.tryExecuteJump();
                                 }
                                 break;
@@ -7715,7 +7720,7 @@
                     if (typeof window !== "undefined" && window.location && window.location.protocol.startsWith("http")) {
                         shareUrl = window.location.href.split("?")[0];
                     }
-                } catch (e) {}
+                } catch (e) { }
                 const text = `טיפסתי לקומה ${floor} (שיא: ${best}) עם ${hero.name} וצברתי ${score.toLocaleString()} נקודות ב-Hero Tower Climb! 🏆🦸‍♂️${shareUrl ? "\nבואו לנסות לעקוף אותי: " + shareUrl : ""}`;
                 if (typeof navigator !== "undefined" && typeof navigator.share === "function") {
                     navigator.share({
@@ -8746,8 +8751,8 @@
                         document.querySelectorAll(".home-tab-btn").forEach(t => {
                             const active = t.dataset.homeTab === target;
                             t.className = `home-tab-btn relative py-1.5 px-2 rounded-lg font-extrabold cursor-pointer transition ${active
-                                    ? "bg-gradient-to-r from-pink-500 to-purple-600 text-white shadow"
-                                    : "text-slate-300 hover:text-white"
+                                ? "bg-gradient-to-r from-pink-500 to-purple-600 text-white shadow"
+                                : "text-slate-300 hover:text-white"
                                 }`;
                         });
                         for (const p of ["play", "shop", "social"]) {
@@ -9413,7 +9418,7 @@
                 document.getElementById("btn-install-pwa").onclick = async () => {
                     if (this._deferredInstallPrompt) {
                         this._deferredInstallPrompt.prompt();
-                        try { await this._deferredInstallPrompt.userChoice; } catch (err) {}
+                        try { await this._deferredInstallPrompt.userChoice; } catch (err) { }
                         this._deferredInstallPrompt = null;
                     } else {
                         this.showPopup("📲 להתקנה: לחץ בתפריט הדפדפן ⋮ ← 'הוסף למסך הבית' / 'התקן אפליקציה'", "#34d399");
