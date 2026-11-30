@@ -2545,11 +2545,24 @@
                     const AudioCtx = window.AudioContext || window.webkitAudioContext;
                     if (AudioCtx) this.ctx = new AudioCtx();
                 }
-                if (this.ctx && this.ctx.state === "suspended") {
+                if (this.ctx && this.ctx.state === "suspended" && !(typeof document !== "undefined" && document.hidden)) {
                     this.ctx.resume().catch(() => { });
                 }
                 if (!this.isPlayingMusic) {
                     this.startMusicLoop();
+                }
+            },
+
+            suspend() {
+                if (this.ctx && this.ctx.state === "running") {
+                    this.ctx.suspend().catch(() => { });
+                }
+            },
+
+            resumeIfVisible() {
+                if (typeof document !== "undefined" && document.hidden) return;
+                if (this.ctx && this.ctx.state === "suspended") {
+                    this.ctx.resume().catch(() => { });
                 }
             },
 
@@ -2592,7 +2605,8 @@
                     const isFever = isActivePlay && game.combo >= 8;
                     const intervalMs = isFever ? 165 : (isActivePlay ? 195 : 250);
 
-                    if (this.ctx && this.ctx.state === "running" && !st.musicMuted && st.musicVolume > 0.01) {
+                    const isHidden = typeof document !== "undefined" && !!document.hidden;
+                    if (!isHidden && this.ctx && this.ctx.state === "running" && !st.musicMuted && st.musicVolume > 0.01) {
                         const now = this.ctx.currentTime;
                         const mVol = st.musicVolume * (isActivePlay ? 0.11 : 0.055);
                         const idx = this.stepIdx % 8;
@@ -7691,6 +7705,33 @@
                 }
             },
 
+            shareScoreCard() {
+                const hero = game.getHero();
+                const floor = game.maxFloor || SaveManager.state.bestFloor || 1;
+                const best = SaveManager.state.bestFloor || floor;
+                const score = game.score || SaveManager.state.highScore || 0;
+                let shareUrl = "";
+                try {
+                    if (typeof window !== "undefined" && window.location && window.location.protocol.startsWith("http")) {
+                        shareUrl = window.location.href.split("?")[0];
+                    }
+                } catch (e) {}
+                const text = `טיפסתי לקומה ${floor} (שיא: ${best}) עם ${hero.name} וצברתי ${score.toLocaleString()} נקודות ב-Hero Tower Climb! 🏆🦸‍♂️${shareUrl ? "\nבואו לנסות לעקוף אותי: " + shareUrl : ""}`;
+                if (typeof navigator !== "undefined" && typeof navigator.share === "function") {
+                    navigator.share({
+                        title: "Hero Tower Climb – שיא חדש!",
+                        text,
+                        url: shareUrl || undefined
+                    }).catch(() => {
+                        navigator.clipboard?.writeText?.(text);
+                        this.showPopup("📤 השיא הועתק לשיתוף!", "#38bdf8");
+                    });
+                } else {
+                    navigator.clipboard?.writeText?.(text);
+                    this.showPopup("📤 השיא הועתק לשיתוף! הדבק ושלח לחברים", "#38bdf8");
+                }
+            },
+
             // --- SHOP & 3D/2D INTERACTIVE INSPECTOR ---
             initInspector3D() {
                 const mount = document.getElementById("inspector-3d-mount");
@@ -9787,15 +9828,17 @@
                         game.keys.analogX = 0;
                         game.keys.jumpHeld = false;
                     };
-                    window.addEventListener("blur", resetAllInputs);
-                    window.addEventListener("pagehide", resetAllInputs);
+                    window.addEventListener("blur", () => { resetAllInputs(); SoundEngine.suspend(); });
+                    window.addEventListener("pagehide", () => { resetAllInputs(); SoundEngine.suspend(); });
                     if (typeof document !== "undefined" && typeof document.addEventListener === "function") {
                         document.addEventListener("visibilitychange", () => {
                             resetAllInputs();
-                            if (document.hidden && game.state === "PLAYING" && !game.isPvP) {
-                                togglePause();
-                            } else if (!document.hidden && typeof lastTime !== "undefined") {
-                                lastTime = performance.now();
+                            if (document.hidden) {
+                                SoundEngine.suspend();
+                                if (game.state === "PLAYING" && !game.isPvP) togglePause();
+                            } else {
+                                SoundEngine.resumeIfVisible();
+                                if (typeof lastTime !== "undefined") lastTime = performance.now();
                             }
                         });
                     }
